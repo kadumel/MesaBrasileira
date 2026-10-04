@@ -1,0 +1,81 @@
+{% extends "home/base.html" %}
+{% load static %}
+
+{% block title %}Histórias | Mesa Brasileira{% endblock %}
+{% block meta_description %}Histórias do samba e das suas canções — a revista da Mesa Brasileira.{% endblock %}
+{% block main_class %}page-main{% endblock %}
+
+{% block extra_css %}
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
+{% endblock %}
+{% block page_css %}
+<link rel="stylesheet" href="{% static 'home/css/historias.css' %}?v=4">
+{% endblock %}
+
+{% block content %}
+<section class="revista-capa">
+  <div class="revista-moldura">
+    <header class="revista-masthead reveal">
+      <div class="revista-masthead-topo">
+        <p class="revista-marca">Mesa Brasileira</p>
+        {% if capa %}
+        <p class="revista-edicao">{{ capa.publicada_em|date:"j F Y" }}</p>
+        {% endif %}
+      </div>
+      <h1>Histórias</h1>
+      <p class="revista-linha"><span>Samba, canções e quem as canta</span></p>
+    </header>
+
+    {% if capa %}
+    <a class="revista-destaque reveal{% if not capa.capa %} revista-destaque--sem-foto{% endif %}" href="{{ capa.get_absolute_url }}">
+      {% if capa.capa %}
+      <div class="revista-destaque-foto">
+        <img src="{{ capa.capa.url }}" alt="" width="960" height="720">
+      </div>
+      {% endif %}
+      <div class="revista-destaque-texto">
+        {% if capa.musica %}
+        <p class="revista-kicker">{{ capa.musica }}{% if capa.artista %} · {{ capa.artista }}{% endif %}</p>
+        {% else %}
+        <p class="revista-kicker">Em destaque</p>
+        {% endif %}
+        <h2>{{ capa.titulo }}</h2>
+        {% if capa.resumo %}
+        <p class="revista-destaque-resumo">{{ capa.resumo }}</p>
+        {% elif capa.subtitulo %}
+        <p class="revista-destaque-resumo">{{ capa.subtitulo }}</p>
+        {% endif %}
+        <span class="revista-ler">Ler a história</span>
+      </div>
+    </a>
+    {% else %}
+    <p class="revista-vazia reveal">A próxima edição está a ser composta.</p>
+    {% endif %}
+
+    {% if restantes %}
+    <h2 class="revista-sumario-titulo reveal">Nesta edição</h2>
+    <ul class="revista-indice reveal-stagger">
+      {% for historia in restantes %}
+      <li>
+        <a href="{{ historia.get_absolute_url }}"{% if not historia.capa %} class="revista-indice-link--sem-foto"{% endif %}>
+          <span class="revista-indice-num" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>
+          {% if historia.capa %}
+          <img class="revista-indice-foto" src="{{ historia.capa.url }}" alt="" width="96" height="96">
+          {% endif %}
+          <span class="revista-indice-corpo">
+            {% if historia.musica %}
+            <span class="revista-kicker">{{ historia.musica }}</span>
+            {% endif %}
+            <span class="revista-indice-titulo">{{ historia.titulo }}</span>
+            {% if historia.resumo %}
+            <span class="revista-indice-resumo">{{ historia.resumo }}</span>
+            {% endif %}
+          </span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

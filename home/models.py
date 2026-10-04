@@ -9,6 +9,7 @@ from django.db import models
 from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.text import slugify
 
 # URLs do Instagram/CDN costumam exceder 200 caracteres (limite padrão do URLField).
 URL_MAX_LENGTH = 1000
@@ -1397,3 +1398,209 @@ class InscricaoPush(models.Model):
 
     def __str__(self):
         return f"{self.user} · {self.endpoint[:48]}"
+
+
+class Historia(models.Model):
+    """História da revista: uma canção, um samba, quem o canta."""
+
+    CAPA_CENTRO = "centro"
+    CAPA_LARGA = "larga"
+    CAPA_SANGRIA = "sangria"
+    CAPA_POSICOES = [
+        (CAPA_CENTRO, "Centro — na largura do texto"),
+        (CAPA_LARGA, "Larga — mais larga que o texto"),
+        (CAPA_SANGRIA, "Sangria — de ponta a ponta da página"),
+    ]
+
+    titulo = models.CharField(max_length=200, verbose_name="Título")
+    slug = models.SlugField(
+        max_length=220,
+        unique=True,
+        blank=True,
+        verbose_name="Endereço",
+        help_text="Gerado a partir do título se ficar vazio. Entra no link público.",
+    )
+    subtitulo = models.TextField(
+        blank=True,
+        verbose_name="Subtítulo",
+        help_text="A frase de abertura, por baixo do título.",
+    )
+    resumo = models.TextField(
+        blank=True,
+        verbose_name="Resumo",
+        help_text="Texto curto na capa da revista.",
+    )
+    musica = models.CharField(
+        max_length=200,
+        blank=True,
+        verbose_name="Música",
+        help_text="Nome da canção, se a história for sobre uma.",
+    )
+    artista = models.CharField(max_length=200, blank=True, verbose_name="Artista")
+    autor = models.CharField(
+        max_length=120,
+        blank=True,
+        verbose_name="Quem escreve",
+    )
+    capa = models.ImageField(
+        upload_to="historias/capas/",
+        blank=True,
+        verbose_name="Fotografia de abertura",
+    )
+    capa_legenda = models.CharField(max_length=300, blank=True, verbose_name="Legenda da abertura")
+    capa_credito = models.CharField(
+        max_length=200,
+        blank=True,
+        verbose_name="Crédito da abertura",
+        help_text="Ex.: Foto de Ana Souza",
+    )
+    capa_posicao = models.CharField(
+        max_length=12,
+        choices=CAPA_POSICOES,
+        default=CAPA_LARGA,
+        verbose_name="Posição da abertura",
+    )
+    publicada_em = models.DateField(
+        default=timezone.localdate,
+        verbose_name="Data",
+    )
+    publicada = models.BooleanField(
+        default=False,
+        verbose_name="Publicada",
+        help_text="Só as histórias publicadas aparecem na revista.",
+    )
+    destaque = models.BooleanField(
+        default=False,
+        verbose_name="Capa",
+        help_text="A mais recente marcada como capa abre a revista.",
+    )
+    criada_em = models.DateTimeField(auto_now_add=True)
+    atualizada_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-publicada_em", "-pk"]
+        verbose_name = "História"
+        verbose_name_plural = "Histórias"
+        indexes = [
+            models.Index(fields=["publicada", "-publicada_em"]),
+        ]
+
+    def __str__(self):
+        return self.titulo
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base = slugify(self.titulo) or "historia"
+            slug = base
+            n = 2
+            while Historia.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+                slug = f"{base}-{n}"
+                n += 1
+            self.slug = slug[:220]
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        return reverse("home:historia_detail", kwargs={"slug": self.slug})
+
+    @property
+    def capa_alt(self):
+        if (self.capa_legenda or "").strip():
+            return ""
+        return "Fotografia de abertura"
+
+
+class BlocoHistoria(models.Model):
+    """Um pedaço da página: texto, foto, citação ou intertítulo."""
+
+    TEXTO = "texto"
+    IMAGEM = "imagem"
+    CITACAO = "citacao"
+    INTERTITULO = "intertitulo"
+    TIPOS = [
+        (TEXTO, "Texto"),
+        (IMAGEM, "Fotografia"),
+        (CITACAO, "Citação"),
+        (INTERTITULO, "Intertítulo"),
+    ]
+
+    ESQUERDA = "esquerda"
+    DIREITA = "direita"
+    CENTRO = "centro"
+    LARGA = "larga"
+    SANGRIA = "sangria"
+    MARGEM = "margem"
+    POSICOES = [
+        (ESQUERDA, "Esquerda — o texto corre ao lado e por baixo"),
+        (DIREITA, "Direita — o texto corre ao lado e por baixo"),
+        (MARGEM, "Margem — foto pequena ao lado da coluna"),
+        (CENTRO, "Centro — na largura do texto"),
+        (LARGA, "Larga — mais larga que o texto"),
+        (SANGRIA, "Sangria — de ponta a ponta da página"),
+    ]
+    LATERAIS = {ESQUERDA, DIREITA, MARGEM}
+
+    PEQUENA = "pequena"
+    MEDIA = "media"
+    GRANDE = "grande"
+    LARGURAS = [
+        (PEQUENA, "Pequena"),
+        (MEDIA, "Média"),
+        (GRANDE, "Grande"),
+    ]
+
+    historia = models.ForeignKey(
+        Historia,
+        on_delete=models.CASCADE,
+        related_name="blocos",
+        verbose_name="História",
+    )
+    ordem = models.PositiveIntegerField(default=0, verbose_name="Ordem")
+    tipo = models.CharField(
+        max_length=12,
+        choices=TIPOS,
+        default=TEXTO,
+        verbose_name="Tipo",
+    )
+    texto = models.TextField(
+        blank=True,
+        verbose_name="Texto",
+        help_text="No texto corrido, separe os parágrafos com uma linha em branco.",
+    )
+    imagem = models.ImageField(
+        upload_to="historias/blocos/",
+        blank=True,
+        verbose_name="Fotografia",
+    )
+    legenda = models.CharField(max_length=300, blank=True, verbose_name="Legenda")
+    credito = models.CharField(max_length=200, blank=True, verbose_name="Crédito")
+    posicao = models.CharField(
+        max_length=12,
+        choices=POSICOES,
+        default=DIREITA,
+        verbose_name="Posição da foto",
+        help_text=(
+            "Vale para fotografias. Esquerda, direita e margem abraçam os blocos "
+            "de texto que vierem logo a seguir, até uma citação, um intertítulo ou outra foto."
+        ),
+    )
+    largura = models.CharField(
+        max_length=10,
+        choices=LARGURAS,
+        default=MEDIA,
+        verbose_name="Largura da foto",
+        help_text="Vale para fotos à esquerda, à direita ou na margem.",
+    )
+
+    class Meta:
+        ordering = ["ordem", "pk"]
+        verbose_name = "Bloco"
+        verbose_name_plural = "Blocos"
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} · {self.ordem}"
+
+    @property
+    def texto_alternativo(self):
+        if (self.legenda or "").strip():
+            return ""
+        return "Fotografia"

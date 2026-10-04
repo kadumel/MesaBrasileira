@@ -39,9 +39,11 @@ from .models import (
     PedidoMusica,
     Produto,
     SlideHome,
+    Historia,
     SobrePagina,
     VideoEvento,
 )
+from .revista import compor_pagina
 from .services.contato_email import enviar_mensagem_contato
 from .services.pedido_push import notificar_novo_pedido, vapid_public_key
 
@@ -308,6 +310,41 @@ def sobre(request):
         "nav_active": "sobre",
     }
     return render(request, "home/sobre.html", context)
+
+
+def historias(request):
+    publicadas = Historia.objects.filter(publicada=True)
+    capa = publicadas.filter(destaque=True).first() or publicadas.first()
+    restantes = publicadas.exclude(pk=capa.pk) if capa else publicadas.none()
+    return render(
+        request,
+        "home/historias.html",
+        {
+            "capa": capa,
+            "restantes": restantes,
+            "nav_active": "historias",
+        },
+    )
+
+
+def historia_detail(request, slug):
+    qs = Historia.objects.all()
+    if not user_pode_marcar(request.user):
+        qs = qs.filter(publicada=True)
+    historia = get_object_or_404(qs, slug=slug)
+    return render(
+        request,
+        "home/historia_detail.html",
+        {
+            "historia": historia,
+            "pagina": compor_pagina(historia.blocos.all()),
+            "outras": (
+                Historia.objects.filter(publicada=True)
+                .exclude(pk=historia.pk)[:3]
+            ),
+            "nav_active": "historias",
+        },
+    )
 
 
 def contato(request):

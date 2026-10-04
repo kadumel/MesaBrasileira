@@ -1,0 +1,91 @@
+{% extends "home/base.html" %}
+{% load static %}
+
+{% block title %}{{ historia.titulo }} | Histórias | Mesa Brasileira{% endblock %}
+{% block meta_description %}{{ historia.resumo|default:historia.subtitulo|default:historia.titulo }}{% endblock %}
+{% block main_class %}page-main{% endblock %}
+
+{% block extra_css %}
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
+{% endblock %}
+{% block page_css %}
+<link rel="stylesheet" href="{% static 'home/css/historias.css' %}?v=4">
+{% endblock %}
+
+{% block content %}
+<article class="revista-artigo">
+  {% if not historia.publicada %}
+  <p class="revista-rascunho" role="status">Rascunho. Esta história ainda não aparece na revista.</p>
+  {% endif %}
+
+  <header class="revista-abertura">
+    <a class="revista-voltar" href="{% url 'home:historias' %}">Histórias</a>
+    {% if historia.musica %}
+    <p class="revista-kicker">{{ historia.musica }}{% if historia.artista %} · {{ historia.artista }}{% endif %}</p>
+    {% endif %}
+    <h1>{{ historia.titulo }}</h1>
+    {% if historia.subtitulo %}
+    <p class="revista-deck">{{ historia.subtitulo }}</p>
+    {% endif %}
+    <p class="revista-assinatura">
+      {% if historia.autor %}<span>{{ historia.autor }}</span>{% endif %}
+      <time datetime="{{ historia.publicada_em|date:'Y-m-d' }}">{{ historia.publicada_em|date:"j F Y" }}</time>
+    </p>
+  </header>
+
+  <div class="revista-miolo">
+    {% if historia.capa %}
+    {% include "home/includes/revista_foto.html" with src=historia.capa.url posicao=historia.capa_posicao largura="" legenda=historia.capa_legenda credito=historia.capa_credito alt=historia.capa_alt loading="eager" %}
+    {% endif %}
+
+    {% for spread in pagina %}
+      {% if spread.kind == "lado" %}
+      <div class="revista-fluxo">
+        {% include "home/includes/revista_foto.html" with src=spread.bloco.imagem.url posicao=spread.bloco.posicao largura=spread.bloco.largura legenda=spread.bloco.legenda credito=spread.bloco.credito alt=spread.bloco.texto_alternativo %}
+        {% for texto in spread.textos %}
+        <div class="revista-texto{% if spread.abrir and forloop.first %} revista-texto--abrir{% endif %}">
+          {{ texto.texto|linebreaks }}
+        </div>
+        {% endfor %}
+      </div>
+      {% elif spread.kind == "texto" %}
+      <div class="revista-texto{% if spread.abrir %} revista-texto--abrir{% endif %}">
+        {{ spread.bloco.texto|linebreaks }}
+      </div>
+      {% elif spread.kind == "imagem" %}
+      {% include "home/includes/revista_foto.html" with src=spread.bloco.imagem.url posicao=spread.bloco.posicao largura="" legenda=spread.bloco.legenda credito=spread.bloco.credito alt=spread.bloco.texto_alternativo %}
+      {% elif spread.kind == "citacao" %}
+      <blockquote class="revista-citacao">
+        {{ spread.bloco.texto|linebreaks }}
+      </blockquote>
+      {% elif spread.kind == "intertitulo" %}
+      <h2 class="revista-intertitulo">{{ spread.bloco.texto }}</h2>
+      {% endif %}
+    {% endfor %}
+  </div>
+</article>
+
+{% if outras %}
+<section class="revista-mais" aria-labelledby="mais-historias">
+  <div class="revista-moldura">
+    <h2 id="mais-historias">Mais histórias</h2>
+    <ul class="revista-indice">
+      {% for outra in outras %}
+      <li>
+        <a href="{{ outra.get_absolute_url }}"{% if not outra.capa %} class="revista-indice-link--sem-foto"{% endif %}>
+          <span class="revista-indice-num" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>
+          {% if outra.capa %}
+          <img class="revista-indice-foto" src="{{ outra.capa.url }}" alt="" width="96" height="96">
+          {% endif %}
+          <span class="revista-indice-corpo">
+            {% if outra.musica %}<span class="revista-kicker">{{ outra.musica }}</span>{% endif %}
+            <span class="revista-indice-titulo">{{ outra.titulo }}</span>
+          </span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

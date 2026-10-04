@@ -1,14 +1,26 @@
 from unittest.mock import patch
+import io
 import json
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core import mail
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from PIL import Image
 
-from home.models import EventoSamba, InscricaoPush, MotivoRejeicao, MusicaRepertorio, PedidoMusica
+from home.models import (
+    BlocoHistoria,
+    EventoSamba,
+    Historia,
+    InscricaoPush,
+    MotivoRejeicao,
+    MusicaRepertorio,
+    PedidoMusica,
+)
+from home.revista import compor_pagina
 from home.services.pedido_push import _corpo_pedido, _instancia_vapid, gerar_par_vapid
 
 
@@ -503,4 +515,109 @@ class RepertorioTests(TestCase):
         )
         self.assertEqual(res.status_code, 403)
         self.assertFalse(MusicaRepertorio.objects.filter(nome="Segredo").exists())
+
+
+def _png(nome="foto.png"):
+    buf = io.BytesIO()
+    Image.new("RGB", (12, 8), (75, 54, 33)).save(buf, format="PNG")
+    return SimpleUploadedFile(nome, buf.getvalue(), content_type="image/png")
+
+
+class HistoriaRevistaTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.staff = User.objects.create_user(
+            username="redacao",
+            password="senha-teste",
+            is_staff=True,
+        )
+
+    def test_slug_unico_a_partir_do_titulo(self):
+        primeira = Historia.objects.create(titulo="Canto de Ossanha")
+        segunda = Historia.objects.create(titulo="Canto de Ossanha")
+        self.assertEqual(primeira.slug, "canto-de-ossanha")
+        self.assertTrue(segunda.slug.startswith("canto-de-ossanha-"))
+        self.assertNotEqual(primeira.slug, segunda.slug)
+
+    def test_foto_lateral_abraca_os_textos_seguintes(self):
+        historia = Historia.objects.create(titulo="Na mesa", publicada=True)
+        BlocoHistoria.objects.create(
+            historia=historia,
+            ordem=1,
+            tipo=BlocoHistoria.IMAGEM,
+            posicao=BlocoHistoria.ESQUERDA,
+            largura=BlocoHistoria.MEDIA,
+            imagem=_png(),
+            legenda="A roda",
+        )
+        primeiro = BlocoHistoria.objects.create(
+            historia=historia,
+            ordem=2,
+            tipo=BlocoHistoria.TEXTO,
+            texto="O samba chegou primeiro.",
+        )
+        segundo = BlocoHistoria.objects.create(
+            historia=historia,
+            ordem=3,
+            tipo=BlocoHistoria.TEXTO,
+            texto="Depois veio o refrão.",
+        )
+        BlocoHistoria.objects.create(
+            historia=historia,
+            ordem=4,
+            tipo=BlocoHistoria.CITACAO,
+            texto="Quem canta, fica.",
+        )
+        pagina = compor_pagina(historia.blocos.all())
+        self.assertEqual([item["kind"] for item in pagina], ["lado", "citacao"])
+        self.assertEqual(pagina[0]["textos"], [primeiro, segundo])
+        self.assertFalse(pagina[0]["abrir"])
+
+    def test_revista_so_mostra_publicadas(self):
+        Historia.objects.create(
+            titulo="Publicada na rua",
+            publicada=True,
+            resumo="Uma história aberta.",
+            destaque=True,
+        )
+        Historia.objects.create(titulo="Ainda no rascunho", publicada=False)
+        res = self.client.get(reverse("home:historias"))
+        self.assertContains(res, "Publicada na rua")
+        self.assertNotContains(res, "Ainda no rascunho")
+
+    def test_rascunho_so_para_a_equipa(self):
+        historia = Historia.objects.create(titulo="Ainda não", publicada=False)
+        url = reverse("home:historia_detail", args=[historia.slug])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_login(self.staff)
+        res = self.client.get(url)
+        self.assertContains(res, "Rascunho")
+        self.assertContains(res, "Ainda não")
+
+    def test_pagina_marca_a_posicao_da_foto(self):
+        historia = Historia.objects.create(
+            titulo="O pandeiro",
+            publicada=True,
+            capa=_png("capa.png"),
+            capa_posicao=Historia.CAPA_SANGRIA,
+        )
+        BlocoHistoria.objects.create(
+            historia=historia,
+            ordem=1,
+            tipo=BlocoHistoria.IMAGEM,
+            posicao=BlocoHistoria.DIREITA,
+            largura=BlocoHistoria.GRANDE,
+            imagem=_png("lado.png"),
+        )
+        BlocoHistoria.objects.create(
+            historia=historia,
+            ordem=2,
+            tipo=BlocoHistoria.TEXTO,
+            texto="A primeira batida abre a roda.",
+        )
+        res = self.client.get(historia.get_absolute_url())
+        self.assertContains(res, "revista-foto--sangria")
+        self.assertContains(res, "revista-foto--direita")
+        self.assertContains(res, "revista-foto--grande")
+        self.assertContains(res, "revista-texto--abrir")
 

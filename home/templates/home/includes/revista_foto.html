@@ -1,0 +1,14 @@
+<figure class="revista-foto revista-foto--{{ posicao }}{% if largura %} revista-foto--{{ largura }}{% endif %}">
+  <img
+    src="{{ src }}"
+    alt="{{ alt }}"
+    loading="{{ loading|default:'lazy' }}"
+    decoding="async"
+  >
+  {% if legenda or credito %}
+  <figcaption>
+    {% if legenda %}<span class="revista-legenda">{{ legenda }}</span>{% endif %}
+    {% if credito %}<span class="revista-credito">{{ credito }}</span>{% endif %}
+  </figcaption>
+  {% endif %}
+</figure>

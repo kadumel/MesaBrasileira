@@ -1,0 +1,560 @@
+/* Revista — histórias do samba */
+
+.revista-capa,
+.revista-mais {
+  padding: 2.75rem 0 4.5rem;
+}
+
+.revista-moldura {
+  width: min(1140px, 92vw);
+  margin-inline: auto;
+}
+
+.revista-masthead {
+  margin-bottom: 2.75rem;
+  text-align: center;
+}
+
+.revista-masthead-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 0.35rem;
+}
+
+.revista-marca,
+.revista-edicao {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--brown-muted);
+}
+
+.revista-masthead h1,
+.revista-abertura h1 {
+  font-family: var(--font-display);
+  line-height: 0.88;
+  letter-spacing: 0.03em;
+  margin: 0;
+  color: var(--brown);
+}
+
+.revista-masthead h1 {
+  font-size: clamp(4.5rem, 14vw, 8.5rem);
+}
+
+.revista-linha {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0.85rem 0 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--brown-muted);
+}
+
+.revista-linha::before,
+.revista-linha::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--brown);
+}
+
+.revista-kicker {
+  margin: 0 0 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+
+.revista-destaque {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr);
+  gap: 2rem 2.75rem;
+  align-items: end;
+  color: inherit;
+  text-decoration: none;
+}
+
+.revista-destaque:hover,
+.revista-destaque:focus-visible {
+  color: inherit;
+}
+
+.revista-destaque--sem-foto {
+  grid-template-columns: minmax(0, 40rem);
+}
+
+.revista-destaque:focus-visible,
+.revista-indice a:focus-visible,
+.revista-voltar:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 4px;
+}
+
+.revista-destaque-foto {
+  background: var(--cream-dark);
+  border: 1px solid var(--brown);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+}
+
+.revista-destaque-foto img,
+.revista-indice-foto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.revista-destaque-texto h2,
+.revista-indice-titulo {
+  font-family: var(--font-display);
+  letter-spacing: 0.03em;
+  line-height: 0.95;
+  color: var(--brown);
+}
+
+.revista-destaque-texto h2 {
+  margin: 0;
+  font-size: clamp(2rem, 3.2vw, 2.75rem);
+  line-height: 1;
+}
+
+.revista-destaque-resumo,
+.revista-indice-resumo {
+  font-family: "Newsreader", Georgia, serif;
+  color: var(--brown-muted);
+}
+
+.revista-destaque-resumo {
+  margin: 1rem 0 0;
+  font-size: 1.25rem;
+  font-style: italic;
+  line-height: 1.45;
+}
+
+.revista-ler {
+  display: inline-block;
+  margin-top: 1.35rem;
+  padding-bottom: 0.12rem;
+  border-bottom: 1px solid var(--brown);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brown);
+}
+
+.revista-destaque:hover .revista-ler {
+  color: var(--green);
+  border-bottom-color: var(--green);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .revista-destaque-foto img {
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .revista-destaque:hover .revista-destaque-foto img {
+    transform: scale(1.035);
+  }
+}
+
+.revista-vazia {
+  margin: 2rem 0 0;
+  font-family: "Newsreader", Georgia, serif;
+  font-style: italic;
+  font-size: 1.45rem;
+  text-align: center;
+  color: var(--brown-muted);
+}
+
+.revista-sumario-titulo,
+.revista-mais h2 {
+  margin: 3.25rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  letter-spacing: 0.06em;
+  font-weight: 400;
+}
+
+.revista-indice {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--brown);
+}
+
+.revista-indice li {
+  border-bottom: 1px solid rgba(75, 54, 33, 0.22);
+}
+
+.revista-indice li:nth-child(odd) {
+  border-right: 1px solid rgba(75, 54, 33, 0.22);
+  padding-right: 1.5rem;
+}
+
+.revista-indice li:nth-child(even) {
+  padding-left: 1.5rem;
+}
+
+.revista-indice a {
+  display: grid;
+  grid-template-columns: auto 5.5rem minmax(0, 1fr);
+  gap: 0.9rem 1rem;
+  align-items: center;
+  padding: 1.15rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.revista-indice a:hover {
+  color: inherit;
+}
+
+.revista-indice a:hover .revista-indice-titulo {
+  color: var(--green);
+}
+
+.revista-indice-link--sem-foto {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.revista-indice-num {
+  font-family: var(--font-display);
+  font-size: 1.85rem;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--brown-muted);
+}
+
+.revista-indice-foto {
+  width: 5.5rem;
+  height: 5.5rem;
+  object-fit: cover;
+  border: 1px solid rgba(75, 54, 33, 0.28);
+}
+
+.revista-indice-corpo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.revista-indice-titulo {
+  font-size: clamp(1.45rem, 2.5vw, 1.85rem);
+}
+
+.revista-indice-resumo {
+  margin-top: 0.3rem;
+  font-size: 0.98rem;
+  line-height: 1.4;
+}
+
+/* História */
+
+.revista-artigo {
+  width: min(72rem, 92vw);
+  margin: 0 auto;
+  padding: 2.25rem 0 4.5rem;
+}
+
+.revista-rascunho {
+  margin: 0 0 1.5rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--brown);
+  background: var(--br-yellow);
+  color: var(--brown-deep);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.revista-abertura {
+  width: min(46rem, 100%);
+  margin: 0 auto 2rem;
+}
+
+.revista-voltar {
+  display: inline-block;
+  margin-bottom: 1.25rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brown-muted);
+  text-decoration: none;
+}
+
+.revista-voltar:hover {
+  color: var(--green);
+}
+
+.revista-abertura h1 {
+  font-size: clamp(2.15rem, 4vw, 3.15rem);
+  line-height: 1;
+  margin-bottom: 0.85rem;
+}
+
+.revista-deck {
+  margin: 0;
+  font-family: "Newsreader", Georgia, serif;
+  font-style: italic;
+  font-size: clamp(1.25rem, 2.4vw, 1.55rem);
+  line-height: 1.4;
+  color: var(--brown-muted);
+}
+
+.revista-assinatura {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.85rem;
+  margin: 1.25rem 0 0;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--brown);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brown-muted);
+}
+
+.revista-miolo {
+  width: min(40rem, 100%);
+  margin-inline: auto;
+}
+
+.revista-texto {
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 1.22rem;
+  line-height: 1.65;
+  color: var(--brown-deep);
+}
+
+.revista-texto p {
+  margin: 0 0 1.05em;
+}
+
+.revista-texto p:last-child {
+  margin-bottom: 0;
+}
+
+.revista-texto--abrir > p:first-of-type::first-letter {
+  float: left;
+  margin: 0.08em 0.08em 0 0;
+  font-size: 4.5rem;
+  line-height: 0.78;
+  font-weight: 500;
+  color: var(--brown);
+}
+
+.revista-fluxo {
+  margin: 0.25rem 0 1.35rem;
+}
+
+.revista-fluxo::after {
+  content: "";
+  display: block;
+  clear: both;
+}
+
+.revista-foto {
+  margin: 1.75rem 0;
+}
+
+.revista-foto img {
+  width: 100%;
+  height: auto;
+}
+
+.revista-foto figcaption {
+  margin-top: 0.45rem;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.revista-credito {
+  display: block;
+  font-style: italic;
+}
+
+.revista-foto--esquerda,
+.revista-foto--direita,
+.revista-foto--margem {
+  margin-top: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.revista-foto--esquerda {
+  float: left;
+  margin-right: 1.45rem;
+}
+
+.revista-foto--direita {
+  float: right;
+  margin-left: 1.45rem;
+}
+
+.revista-foto--esquerda.revista-foto--pequena,
+.revista-foto--direita.revista-foto--pequena {
+  width: 34%;
+}
+
+.revista-foto--esquerda.revista-foto--media,
+.revista-foto--direita.revista-foto--media {
+  width: 48%;
+}
+
+.revista-foto--esquerda.revista-foto--grande,
+.revista-foto--direita.revista-foto--grande {
+  width: 46%;
+}
+
+.revista-foto--margem {
+  float: left;
+  width: 42%;
+  margin-right: 1.2rem;
+}
+
+.revista-foto--centro {
+  width: min(100%, 34rem);
+  margin-inline: auto;
+  clear: both;
+}
+
+.revista-foto--larga {
+  width: min(52rem, 92vw);
+  max-width: none;
+  margin-left: 50%;
+  clear: both;
+  transform: translateX(-50%);
+}
+
+.revista-foto--sangria {
+  width: 100vw;
+  max-width: none;
+  margin-left: calc(50% - 50vw);
+  clear: both;
+}
+
+.revista-foto--larga img,
+.revista-foto--sangria img {
+  width: 100%;
+  height: 22rem;
+  object-fit: cover;
+  object-position: center;
+}
+
+.revista-foto--grande img {
+  width: 100%;
+  height: 16rem;
+  object-fit: cover;
+  object-position: center;
+}
+
+.revista-intertitulo {
+  clear: both;
+  margin: 2.4rem 0 0.85rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 4vw, 2.5rem);
+  letter-spacing: 0.04em;
+  line-height: 0.95;
+  font-weight: 400;
+}
+
+.revista-citacao {
+  clear: both;
+  margin: 2.1rem 0;
+  padding: 0 0 0 1rem;
+  border-left: 3px solid var(--br-yellow);
+  font-family: "Newsreader", Georgia, serif;
+  font-style: italic;
+  font-size: clamp(1.45rem, 3vw, 1.95rem);
+  line-height: 1.35;
+  color: var(--brown-deep);
+}
+
+.revista-citacao p {
+  margin: 0;
+}
+
+.revista-mais {
+  padding-top: 0;
+}
+
+.revista-mais h2 {
+  margin-top: 0;
+}
+
+@media (min-width: 1200px) {
+  .revista-foto--margem {
+    width: 11rem;
+    margin-left: calc(-1 * (11rem + 1.5rem));
+    margin-right: 1.5rem;
+  }
+}
+
+@media (max-width: 800px) {
+  .revista-destaque,
+  .revista-indice {
+    grid-template-columns: 1fr;
+  }
+
+  .revista-indice li:nth-child(odd),
+  .revista-indice li:nth-child(even) {
+    border-right: none;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .revista-indice a {
+    grid-template-columns: auto 4.5rem minmax(0, 1fr);
+  }
+
+  .revista-indice-foto {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+
+  .revista-foto--esquerda,
+  .revista-foto--direita,
+  .revista-foto--margem,
+  .revista-foto--larga,
+  .revista-foto--esquerda.revista-foto--pequena,
+  .revista-foto--esquerda.revista-foto--media,
+  .revista-foto--esquerda.revista-foto--grande,
+  .revista-foto--direita.revista-foto--pequena,
+  .revista-foto--direita.revista-foto--media,
+  .revista-foto--direita.revista-foto--grande,
+  .revista-foto--margem.revista-foto--pequena,
+  .revista-foto--margem.revista-foto--media,
+  .revista-foto--margem.revista-foto--grande {
+    float: none;
+    width: 100%;
+    margin: 1.25rem 0;
+    transform: none;
+  }
+
+  .revista-masthead-topo {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .revista-destaque-foto img {
+    transition: none;
+  }
+}

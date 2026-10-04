@@ -39,6 +39,9 @@
         <li>
           <a href="{% url 'home:eventos' %}" class="{% if nav_active == 'eventos' %}nav-active{% endif %}">Eventos</a>
         </li>
+        <li>
+          <a href="{% url 'home:historias' %}" class="{% if nav_active == 'historias' %}nav-active{% endif %}">Histórias</a>
+        </li>
         {% if loja_disponivel %}
         <li>
           <a href="{% url 'home:loja' %}" class="{% if nav_active == 'loja' %}nav-active{% endif %}">Loja</a>

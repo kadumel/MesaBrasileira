@@ -102,6 +102,7 @@ JAZZMIN_SETTINGS = {
         "home.PedidoMusica",
         "home.EventoSamba",
         "home.ConfiguracaoHome",
+        "home.Historia",
         "auth",
     ],
     "icons": {
@@ -118,6 +119,7 @@ JAZZMIN_SETTINGS = {
         "home.Patrocinador": "fas fa-handshake",
         "home.VideoEvento": "fas fa-video",
         "home.SobrePagina": "fas fa-info-circle",
+        "home.Historia": "fas fa-book-open",
         "home.Contato": "fas fa-address-card",
         "home.MotivoRejeicao": "fas fa-ban",
         "home.InscricaoPush": "fas fa-bell",

@@ -3,11 +3,13 @@ from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
 from .models import (
+    BlocoHistoria,
     PerfilUtilizador,
     ConfiguracaoHome,
     Contato,
     EventoDestaque,
     EventoSamba,
+    Historia,
     InscricaoPush,
     ItemPedido,
     MotivoRejeicao,
@@ -811,6 +813,94 @@ class MusicaRepertorioAdmin(admin.ModelAdmin):
     list_filter = ("bloco",)
     search_fields = ("nome", "artista", "compositores", "tom", "inicio")
     ordering = ("bloco", "nome", "artista")
+
+
+class BlocoHistoriaInline(admin.StackedInline):
+    model = BlocoHistoria
+    extra = 1
+    ordering = ("ordem", "pk")
+    verbose_name = "Bloco"
+    verbose_name_plural = "Composição da página"
+    fields = (
+        "ordem",
+        "tipo",
+        "texto",
+        "imagem",
+        "legenda",
+        "credito",
+        "posicao",
+        "largura",
+    )
+
+
+@admin.register(Historia)
+class HistoriaAdmin(admin.ModelAdmin):
+    list_display = (
+        "preview",
+        "titulo",
+        "musica",
+        "publicada_em",
+        "publicada",
+        "destaque",
+        "ver_no_site",
+    )
+    list_display_links = ("titulo",)
+    list_editable = ("publicada", "destaque")
+    list_filter = ("publicada", "destaque")
+    search_fields = ("titulo", "subtitulo", "resumo", "musica", "artista", "autor")
+    prepopulated_fields = {"slug": ("titulo",)}
+    date_hierarchy = "publicada_em"
+    inlines = (BlocoHistoriaInline,)
+    fieldsets = (
+        (
+            "A história",
+            {
+                "fields": ("titulo", "slug", "subtitulo", "resumo"),
+                "description": (
+                    "A página lê-se como uma revista. A fotografia de abertura fica "
+                    "por baixo do título. As outras fotos entram na composição: "
+                    "escolha a posição de cada uma. Uma foto à esquerda, à direita "
+                    "ou na margem abraça os blocos de texto que vierem logo a seguir."
+                ),
+            },
+        ),
+        (
+            "A canção",
+            {
+                "fields": ("musica", "artista"),
+            },
+        ),
+        (
+            "Fotografia de abertura",
+            {
+                "fields": ("capa", "capa_legenda", "capa_credito", "capa_posicao"),
+            },
+        ),
+        (
+            "Publicação",
+            {
+                "fields": ("autor", "publicada_em", "publicada", "destaque"),
+            },
+        ),
+    )
+
+    @admin.display(description="Capa")
+    def preview(self, obj):
+        if not obj.capa:
+            return "—"
+        return format_html(
+            '<img src="{}" alt="" width="48" height="48" style="object-fit:cover;border-radius:2px"/>',
+            obj.capa.url,
+        )
+
+    @admin.display(description="No site")
+    def ver_no_site(self, obj):
+        if not obj.pk:
+            return "—"
+        return format_html(
+            '<a href="{}" target="_blank" rel="noopener">Abrir</a>',
+            obj.get_absolute_url(),
+        )
 
 
 @admin.register(PerfilUtilizador)
