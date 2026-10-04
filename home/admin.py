@@ -11,6 +11,7 @@ from .models import (
     InscricaoPush,
     ItemPedido,
     MotivoRejeicao,
+    MusicaRepertorio,
     Patrocinador,
     Pedido,
     PedidoMusica,
@@ -802,6 +803,14 @@ class VideoEventoAdmin(admin.ModelAdmin):
                 video.save(update_fields=["thumbnail", "thumbnail_url"])
                 ok += 1
         self.message_user(request, f"{ok} miniatura(s) atualizada(s).", level="success")
+
+
+@admin.register(MusicaRepertorio)
+class MusicaRepertorioAdmin(admin.ModelAdmin):
+    list_display = ("nome", "artista", "bloco", "tom", "compositores", "atualizado_em")
+    list_filter = ("bloco",)
+    search_fields = ("nome", "artista", "compositores", "tom", "inicio")
+    ordering = ("bloco", "nome", "artista")
 
 
 @admin.register(PerfilUtilizador)

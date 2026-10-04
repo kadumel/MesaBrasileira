@@ -27,6 +27,9 @@
   --font-display: "Bebas Neue", sans-serif;
   --font-body: "Outfit", system-ui, sans-serif;
   --header-h: 80px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --header-offset: calc(var(--header-h) + var(--safe-top));
   --transition: 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -86,7 +89,8 @@ a:hover {
   left: 0;
   right: 0;
   z-index: 100;
-  height: var(--header-h);
+  height: var(--header-offset);
+  padding-top: var(--safe-top);
   background: rgba(245, 240, 230, 0.88);
   backdrop-filter: blur(16px);
   border-bottom: 2px solid var(--brown);
@@ -347,7 +351,7 @@ a:hover {
   grid-template-columns: 1fr 1fr;
   align-items: center;
   gap: 2rem;
-  padding: calc(var(--header-h) + 3rem) 0 4rem;
+  padding: calc(var(--header-offset) + 3rem) 0 4rem;
   overflow: hidden;
 }
 
@@ -1796,7 +1800,7 @@ a:hover {
 }
 
 .home-banner {
-  margin-top: var(--header-h);
+  margin-top: var(--header-offset);
   position: relative;
   background: var(--brown-deep);
 }
@@ -2394,7 +2398,7 @@ a.patrocinador-card:hover {
 }
 
 #contato-nome {
-  scroll-margin-top: calc(var(--header-h) + 1.25rem);
+  scroll-margin-top: calc(var(--header-offset) + 1.25rem);
 }
 
 .section-events-preview {
@@ -2403,7 +2407,7 @@ a.patrocinador-card:hover {
 
 /* Page layout (inner pages) */
 .page-main {
-  padding-top: var(--header-h);
+  padding-top: var(--header-offset);
 }
 
 .page-hero {
@@ -2752,7 +2756,7 @@ a.patrocinador-card:hover {
 
 .checkout-summary {
   position: sticky;
-  top: calc(var(--header-h) + 1.5rem);
+  top: calc(var(--header-offset) + 1.5rem);
   padding: 1.5rem;
   background: var(--bg-card);
   border: 2px solid var(--border);
@@ -2890,7 +2894,7 @@ a.patrocinador-card:hover {
 }
 
 main:not(.page-main) > .site-messages {
-  padding-top: calc(var(--header-h) + 0.75rem);
+  padding-top: calc(var(--header-offset) + 0.75rem);
 }
 
 .login-page > .site-messages {
@@ -2925,9 +2929,9 @@ main:not(.page-main) > .site-messages {
 /* Login page */
 .login-page,
 .login-page-inner {
-  padding-top: calc(var(--header-h) + 1.5rem);
+  padding-top: calc(var(--header-offset) + 1.5rem);
   padding-bottom: 4rem;
-  min-height: calc(100vh - var(--header-h));
+  min-height: calc(100vh - var(--header-offset));
 }
 
 .login-page > .site-messages + .login-page-inner {
@@ -2972,7 +2976,7 @@ main:not(.page-main) > .site-messages {
   .hero {
     grid-template-columns: 1fr;
     text-align: center;
-    padding-top: calc(var(--header-h) + 2rem);
+    padding-top: calc(var(--header-offset) + 2rem);
   }
 
   .hero-content {
@@ -3035,7 +3039,7 @@ main:not(.page-main) > .site-messages {
 
   .nav-links {
     position: fixed;
-    top: var(--header-h);
+    top: var(--header-offset);
     left: 0;
     right: 0;
     flex-direction: column;

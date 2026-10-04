@@ -1,0 +1,57 @@
+{% extends "home/base.html" %}
+{% load static %}
+
+{% block title %}{{ titulo_form }} | Repertório{% endblock %}
+{% block main_class %}page-main rep-main{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{% static 'home/css/repertorio.css' %}?v=5">
+{% endblock %}
+
+{% block content %}
+<section class="rep-top">
+  <div class="container">
+    <p class="eyebrow">Repertório</p>
+    <h1>{{ titulo_form }}</h1>
+  </div>
+</section>
+
+<section class="rep-body">
+  <div class="container rep-form-wrap">
+    <form method="post" class="rep-form" novalidate>
+      {% csrf_token %}
+      {% for field in form %}
+      <div class="form-group">
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}
+        <p class="form-hint">{{ field.help_text }}</p>
+        {% endif %}
+        {% if field.errors %}
+        <p class="form-hint error">{{ field.errors.0 }}</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+      <datalist id="tons-repertorio">
+        {% for tom in tons %}
+        <option value="{{ tom }}"></option>
+        {% endfor %}
+      </datalist>
+      <div class="rep-form-actions">
+        <button type="submit" class="btn btn-primary btn-lg">Guardar</button>
+        <a class="btn btn-ghost" href="{% url 'home:repertorio' %}">Cancelar</a>
+      </div>
+    </form>
+    {% if musica %}
+    <form method="post" action="{% url 'home:repertorio_apagar' musica.pk %}" class="rep-form-apagar" data-rep-confirm="Apagar «{{ musica.nome }}» do repertório?">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-ghost rep-apagar">Apagar música</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'home/js/repertorio.js' %}?v=3"></script>
+{% endblock %}

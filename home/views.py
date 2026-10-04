@@ -1,4 +1,5 @@
 import json
+import unicodedata
 
 from django.conf import settings
 from django.contrib import messages
@@ -8,7 +9,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.http import FileResponse, HttpResponse, HttpResponseRedirect, JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET, require_POST
@@ -20,8 +21,10 @@ from .forms import (
     AdicionarCarrinhoForm,
     ContatoForm,
     MarcarPedidoTocadoForm,
+    MusicaRepertorioForm,
     PedidoMusicaForm,
     RejeitarPedidoMusicaForm,
+    TONS_REPERTORIO,
 )
 from .models import (
     URL_MAX_LENGTH,
@@ -31,6 +34,7 @@ from .models import (
     EventoSamba,
     InscricaoPush,
     MotivoRejeicao,
+    MusicaRepertorio,
     Patrocinador,
     PedidoMusica,
     Produto,
@@ -61,6 +65,11 @@ def user_pode_marcar(user):
     if user.is_superuser or user.is_staff:
         return True
     return user.groups.filter(name=EQUIPE_GROUP_NAME).exists()
+
+
+def user_pode_repertorio(user):
+    """Repertório da roda: staff, administrador ou grupo Equipe."""
+    return user_pode_marcar(user)
 
 
 def _pedido_fila_json(pedido: PedidoMusica) -> dict:
@@ -636,3 +645,186 @@ def push_desinscrever(request):
     else:
         InscricaoPush.objects.filter(user=request.user).delete()
     return JsonResponse({"ok": True})
+
+
+def _exigir_repertorio(request):
+    if not user_pode_repertorio(request.user):
+        raise PermissionDenied
+
+
+_ORDEM_TONS = [
+    "C",
+    "Cm",
+    "C#",
+    "C#m",
+    "Db",
+    "D",
+    "Dm",
+    "D#",
+    "Eb",
+    "Ebm",
+    "E",
+    "Em",
+    "F",
+    "Fm",
+    "F#",
+    "F#m",
+    "Gb",
+    "G",
+    "Gm",
+    "Ab",
+    "Am",
+    "A",
+    "A#",
+    "Bb",
+    "Bbm",
+    "B",
+    "Bm",
+]
+
+
+def _ordenar_tons(tons):
+    ordem = {tom: indice for indice, tom in enumerate(_ORDEM_TONS)}
+    return sorted(tons, key=lambda tom: (ordem.get(tom, len(_ORDEM_TONS)), tom))
+
+
+def _sem_acento(valor):
+    texto = unicodedata.normalize("NFD", valor or "")
+    return "".join(c for c in texto if unicodedata.category(c) != "Mn").casefold()
+
+
+def _musica_coincide(musica, q):
+    if not q:
+        return True
+    bloco = " ".join(
+        [
+            musica.nome,
+            musica.artista,
+            musica.compositores,
+            musica.tom,
+            musica.inicio,
+            musica.get_bloco_display(),
+        ]
+    )
+    return _sem_acento(q) in _sem_acento(bloco)
+
+
+def _musica_repertorio_json(musica):
+    return {
+        "id": musica.pk,
+        "nome": musica.nome,
+        "bloco": musica.bloco,
+        "blocoLabel": musica.get_bloco_display(),
+        "artista": musica.artista,
+        "compositores": musica.compositores,
+        "tom": musica.tom,
+        "inicio": musica.inicio,
+        "editarUrl": reverse("home:repertorio_editar", args=[musica.pk]),
+        "apagarUrl": reverse("home:repertorio_apagar", args=[musica.pk]),
+    }
+
+
+@login_required
+def repertorio(request):
+    _exigir_repertorio(request)
+    q = (request.GET.get("q") or "").strip()
+    bloco_ativo = (request.GET.get("bloco") or "").strip()
+    if bloco_ativo not in dict(MusicaRepertorio.BLOCOS):
+        bloco_ativo = ""
+    musicas = list(MusicaRepertorio.objects.all())
+    escopo = [m for m in musicas if not bloco_ativo or m.bloco == bloco_ativo]
+    tons = _ordenar_tons({m.tom for m in escopo if m.tom})
+    tom_ativo = (request.GET.get("tom") or "").strip()
+    if tom_ativo not in tons:
+        tom_ativo = ""
+    visiveis = 0
+    for musica in musicas:
+        musica.na_procura = (
+            _musica_coincide(musica, q)
+            and (not bloco_ativo or musica.bloco == bloco_ativo)
+            and (not tom_ativo or musica.tom == tom_ativo)
+        )
+        if musica.na_procura:
+            visiveis += 1
+    grupos = []
+    for codigo, nome in MusicaRepertorio.BLOCOS:
+        do_bloco = [m for m in musicas if m.bloco == codigo]
+        if not do_bloco:
+            continue
+        grupos.append(
+            {
+                "codigo": codigo,
+                "nome": nome,
+                "musicas": do_bloco,
+                "visiveis": sum(1 for m in do_bloco if m.na_procura),
+            }
+        )
+    return render(
+        request,
+        "home/repertorio.html",
+        {
+            "musicas": musicas,
+            "grupos": grupos,
+            "blocos": MusicaRepertorio.BLOCOS,
+            "bloco_ativo": bloco_ativo,
+            "tons": tons,
+            "tom_ativo": tom_ativo,
+            "musicas_json": [_musica_repertorio_json(m) for m in musicas],
+            "q": q,
+            "total_visivel": visiveis,
+            "nav_active": "repertorio",
+        },
+    )
+
+
+@login_required
+def repertorio_criar(request):
+    _exigir_repertorio(request)
+    form = MusicaRepertorioForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Música adicionada ao repertório.")
+        return redirect("home:repertorio")
+    return render(
+        request,
+        "home/repertorio_form.html",
+        {
+            "form": form,
+            "tons": TONS_REPERTORIO,
+            "titulo_form": "Nova música",
+            "nav_active": "repertorio",
+        },
+    )
+
+
+@login_required
+def repertorio_editar(request, pk):
+    _exigir_repertorio(request)
+    musica = get_object_or_404(MusicaRepertorio, pk=pk)
+    form = MusicaRepertorioForm(request.POST or None, instance=musica)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Música atualizada.")
+        return redirect("home:repertorio")
+    return render(
+        request,
+        "home/repertorio_form.html",
+        {
+            "form": form,
+            "musica": musica,
+            "tons": TONS_REPERTORIO,
+            "titulo_form": "Editar música",
+            "nav_active": "repertorio",
+        },
+    )
+
+
+@login_required
+@require_POST
+def repertorio_apagar(request, pk):
+    _exigir_repertorio(request)
+    musica = get_object_or_404(MusicaRepertorio, pk=pk)
+    nome = musica.nome
+    musica.delete()
+    messages.success(request, f"«{nome}» saiu do repertório.")
+    return redirect("home:repertorio")

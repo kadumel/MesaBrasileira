@@ -1,9 +1,11 @@
 /* Service worker — MB.pt (Mesa Brasileira PWA) */
-const CACHE_NAME = "mb-pt-v2";
+const CACHE_NAME = "mb-pt-v3";
 const PRECACHE = [
   "/",
-  "/static/home/css/main.css",
+  "/static/home/css/main.css?v=37",
+  "/static/home/css/repertorio.css?v=5",
   "/static/home/js/main.js",
+  "/static/home/js/repertorio.js?v=3",
   "/static/home/img/icon-192.png",
   "/static/home/img/icon-512.png",
   "/static/home/img/logo-mb-pt.png",
@@ -34,13 +36,20 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // HTML: network first, cache fallback
+  if (url.pathname.startsWith("/admin") || url.pathname.startsWith("/accounts")) {
+    return;
+  }
+
+  // HTML: rede primeiro. Só guarda páginas 200 (o repertório fica disponível offline
+  // depois da primeira visita autenticada).
   if (request.mode === "navigate" || (request.headers.get("accept") || "").includes("text/html")) {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          if (response.ok && !response.redirected && response.type === "basic") {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
           return response;
         })
         .catch(() => caches.match(request).then((r) => r || caches.match("/")))
@@ -55,8 +64,10 @@ self.addEventListener("fetch", (event) => {
         (cached) =>
           cached ||
           fetch(request).then((response) => {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            if (response.ok) {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            }
             return response;
           })
       )

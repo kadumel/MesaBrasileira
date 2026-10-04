@@ -1301,6 +1301,59 @@ class Contato(models.Model):
         return (self.email or "").strip()
 
 
+class MusicaRepertorio(models.Model):
+    """Música do repertório da roda, para consulta da equipa."""
+
+    BLOCO_1 = "1"
+    BLOCO_2 = "2"
+    BLOCO_3 = "3"
+    BLOCO_4 = "4"
+    BLOCOS = [
+        (BLOCO_1, "Bloco 1"),
+        (BLOCO_2, "Bloco 2"),
+        (BLOCO_3, "Bloco 3"),
+        (BLOCO_4, "Bloco 4"),
+    ]
+
+    bloco = models.CharField(
+        max_length=1,
+        choices=BLOCOS,
+        default=BLOCO_1,
+        verbose_name="Bloco",
+    )
+    nome = models.CharField(max_length=200, verbose_name="Nome da música")
+    artista = models.CharField(
+        max_length=200,
+        verbose_name="Artista",
+        help_text="Intérprete.",
+    )
+    compositores = models.CharField(
+        max_length=300,
+        blank=True,
+        verbose_name="Compositores",
+    )
+    tom = models.CharField(
+        max_length=20,
+        verbose_name="Tom",
+        help_text="Tom em que a roda toca. Ex.: Dm, Bb.",
+    )
+    inicio = models.TextField(
+        blank=True,
+        verbose_name="Começo da música",
+        help_text="Primeiros versos ou a entrada, para consultar na roda.",
+    )
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["bloco", "nome", "artista"]
+        verbose_name = "Música do repertório"
+        verbose_name_plural = "Repertório"
+
+    def __str__(self):
+        return f"{self.nome} — {self.artista}"
+
+
 class ConfiguracaoPush(models.Model):
     """Chaves VAPID para avisos do PWA. Geradas automaticamente se não houver .env."""
 

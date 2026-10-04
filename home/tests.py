@@ -8,7 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from home.models import EventoSamba, InscricaoPush, MotivoRejeicao, PedidoMusica
+from home.models import EventoSamba, InscricaoPush, MotivoRejeicao, MusicaRepertorio, PedidoMusica
 from home.services.pedido_push import _corpo_pedido, _instancia_vapid, gerar_par_vapid
 
 
@@ -346,4 +346,161 @@ class EquipeStatsPedirMusicaTests(TestCase):
         self.assertEqual(stats["pedidos_tocados"], 1)
         self.assertEqual(stats["pedidos_rejeitados"], 1)
         self.assertEqual(stats["percentual_tocados"], 33)
+
+
+class RepertorioTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.staff = User.objects.create_user(
+            username="staff-roda",
+            password="senha-teste",
+            is_staff=True,
+        )
+        self.admin = User.objects.create_user(
+            username="admin-roda",
+            password="senha-teste",
+            is_superuser=True,
+        )
+        self.equipe = User.objects.create_user(
+            username="equipe-roda",
+            password="senha-teste",
+        )
+        grupo, _ = Group.objects.get_or_create(name="Equipe")
+        self.equipe.groups.add(grupo)
+        self.publico = User.objects.create_user(
+            username="publico-rep@example.com",
+            email="publico-rep@example.com",
+            password="senha-teste",
+        )
+        self.musica = MusicaRepertorio.objects.create(
+            nome="Aquarela",
+            artista="Toquinho",
+            compositores="Toquinho, Vinicius de Moraes",
+            tom="D",
+            inicio="Numa folha qualquer eu desenho um sol amarelo",
+        )
+
+    def test_anonimo_vai_para_o_login(self):
+        res = self.client.get(reverse("home:repertorio"))
+        self.assertEqual(res.status_code, 302)
+        self.assertIn("/accounts/login/", res.url)
+
+    def test_publico_nao_entra(self):
+        self.client.force_login(self.publico)
+        res = self.client.get(reverse("home:repertorio"))
+        self.assertEqual(res.status_code, 403)
+        inicio = self.client.get(reverse("home:index"))
+        self.assertNotContains(inicio, reverse("home:repertorio"))
+
+    def test_staff_ve_lista_compacta_e_atalho_no_menu(self):
+        self.client.force_login(self.staff)
+        res = self.client.get(reverse("home:repertorio"))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, "Aquarela")
+        self.assertContains(res, "Toquinho")
+        self.assertContains(res, "Bloco 1")
+        self.assertContains(res, ">D<")
+        self.assertContains(res, 'id="rep-dialog"')
+        self.assertContains(res, "Numa folha qualquer")
+        self.assertContains(res, reverse("home:repertorio"))
+
+    def test_admin_e_equipe_entram(self):
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(reverse("home:repertorio")).status_code, 200)
+        self.client.force_login(self.equipe)
+        self.assertEqual(self.client.get(reverse("home:repertorio")).status_code, 200)
+
+    def test_procura_ignora_acentos(self):
+        self.client.force_login(self.staff)
+        res = self.client.get(reverse("home:repertorio"), {"q": "aquarela"})
+        self.assertContains(res, "Aquarela")
+        self.assertContains(res, 'id="rep-vazio-filtro" hidden')
+        vazia = self.client.get(reverse("home:repertorio"), {"q": "inexistente"})
+        self.assertContains(vazia, 'data-bloco="1" data-tom="D" hidden')
+        self.assertContains(vazia, f'data-rep-id="{self.musica.pk}"')
+        self.assertContains(vazia, "Nenhuma música com essa procura.")
+        self.assertNotContains(vazia, 'id="rep-vazio-filtro" hidden')
+
+    def test_filtra_por_bloco(self):
+        MusicaRepertorio.objects.create(
+            bloco="2",
+            nome="Wave",
+            artista="Tom Jobim",
+            tom="C",
+        )
+        self.client.force_login(self.staff)
+        res = self.client.get(reverse("home:repertorio"), {"bloco": "2"})
+        self.assertContains(res, "Wave")
+        self.assertContains(res, 'data-bloco-grupo="1" hidden')
+        self.assertContains(res, 'data-bloco-grupo="2"')
+        self.assertNotContains(res, 'data-bloco-grupo="2" hidden')
+        self.assertContains(res, 'data-tom-filtro="C"')
+        self.assertNotContains(res, 'data-tom-filtro="D"')
+
+    def test_filtra_por_tom_dentro_do_bloco(self):
+        MusicaRepertorio.objects.create(
+            bloco="1",
+            nome="Andança",
+            artista="Beth Carvalho",
+            tom="Dm",
+        )
+        self.client.force_login(self.staff)
+        res = self.client.get(reverse("home:repertorio"), {"bloco": "1", "tom": "D"})
+        self.assertContains(res, "Aquarela")
+        self.assertContains(res, 'data-tom="Dm" hidden')
+        self.assertContains(res, 'data-tom-filtro="Dm"')
+        self.assertContains(res, 'data-tom-filtro="D"')
+
+    def test_staff_cria_edita_e_apaga(self):
+        self.client.force_login(self.staff)
+        criar = self.client.post(
+            reverse("home:repertorio_criar"),
+            {
+                "bloco": "2",
+                "nome": "  O que será  ",
+                "artista": "Chico Buarque",
+                "compositores": "Chico Buarque",
+                "tom": "Am",
+                "inicio": "O que será que será",
+            },
+        )
+        self.assertRedirects(criar, reverse("home:repertorio"))
+        musica = MusicaRepertorio.objects.get(nome="O que será")
+        self.assertEqual(musica.artista, "Chico Buarque")
+        self.assertEqual(musica.tom, "Am")
+        self.assertEqual(musica.bloco, "2")
+
+        editar = self.client.post(
+            reverse("home:repertorio_editar", args=[musica.pk]),
+            {
+                "bloco": "3",
+                "nome": "O que será",
+                "artista": "Chico Buarque",
+                "compositores": "Chico Buarque",
+                "tom": "Em",
+                "inicio": "Que será que será",
+            },
+        )
+        self.assertRedirects(editar, reverse("home:repertorio"))
+        musica.refresh_from_db()
+        self.assertEqual(musica.tom, "Em")
+        self.assertEqual(musica.bloco, "3")
+
+        apagar = self.client.post(reverse("home:repertorio_apagar", args=[musica.pk]))
+        self.assertRedirects(apagar, reverse("home:repertorio"))
+        self.assertFalse(MusicaRepertorio.objects.filter(pk=musica.pk).exists())
+
+    def test_publico_nao_cria(self):
+        self.client.force_login(self.publico)
+        res = self.client.post(
+            reverse("home:repertorio_criar"),
+            {
+                "bloco": "1",
+                "nome": "Segredo",
+                "artista": "Alguém",
+                "tom": "C",
+            },
+        )
+        self.assertEqual(res.status_code, 403)
+        self.assertFalse(MusicaRepertorio.objects.filter(nome="Segredo").exists())
 

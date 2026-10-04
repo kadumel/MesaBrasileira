@@ -1,0 +1,150 @@
+{% extends "home/base.html" %}
+{% load static %}
+
+{% block title %}Repertório | Mesa Brasileira{% endblock %}
+{% block meta_description %}Repertório da roda — música, artista e tom.{% endblock %}
+{% block main_class %}page-main rep-main{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{% static 'home/css/repertorio.css' %}?v=5">
+{% endblock %}
+
+{% block content %}
+<section class="rep-top">
+  <div class="container">
+    <p class="eyebrow">Na roda</p>
+    <div class="rep-heading">
+      <h1>Repertório</h1>
+      <a class="btn btn-primary" href="{% url 'home:repertorio_criar' %}">Nova música</a>
+    </div>
+    <p class="rep-lead">Toque numa música para ver compositores e o começo.</p>
+
+    <nav class="rep-blocos" aria-label="Blocos">
+      <a
+        class="rep-bloco-chip{% if not bloco_ativo %} is-active{% endif %}"
+        href="{% url 'home:repertorio' %}{% if q %}?q={{ q|urlencode }}{% endif %}"
+        data-bloco-filtro=""
+      >Todos</a>
+      {% for valor, nome in blocos %}
+      <a
+        class="rep-bloco-chip{% if bloco_ativo == valor %} is-active{% endif %}"
+        href="{% url 'home:repertorio' %}?bloco={{ valor }}{% if q %}&q={{ q|urlencode }}{% endif %}"
+        data-bloco-filtro="{{ valor }}"
+      >{{ nome }}</a>
+      {% endfor %}
+    </nav>
+
+    {% if musicas %}
+    <nav class="rep-tons" id="rep-tons" aria-label="Tons">
+      <a
+        class="rep-tom-chip{% if not tom_ativo %} is-active{% endif %}"
+        href="{% url 'home:repertorio' %}?{% if bloco_ativo %}bloco={{ bloco_ativo }}&{% endif %}{% if q %}q={{ q|urlencode }}{% endif %}"
+        data-tom-filtro=""
+      >Todos</a>
+      {% for tom in tons %}
+      <a
+        class="rep-tom-chip{% if tom_ativo == tom %} is-active{% endif %}"
+        href="{% url 'home:repertorio' %}?{% if bloco_ativo %}bloco={{ bloco_ativo }}&{% endif %}tom={{ tom|urlencode }}{% if q %}&q={{ q|urlencode }}{% endif %}"
+        data-tom-filtro="{{ tom }}"
+      >{{ tom }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+
+    <form id="rep-search-form" class="rep-search" method="get" action="{% url 'home:repertorio' %}" role="search">
+      <label class="visually-hidden" for="rep-q">Procurar no repertório</label>
+      <input
+        id="rep-q"
+        class="form-input"
+        type="search"
+        name="q"
+        value="{{ q }}"
+        placeholder="Música, artista, tom ou bloco"
+        autocomplete="off"
+        enterkeyhint="search"
+      >
+    </form>
+    <p class="rep-count" id="rep-count" aria-live="polite">
+      {% if total_visivel == 1 %}1 música{% else %}{{ total_visivel }} músicas{% endif %}
+    </p>
+  </div>
+</section>
+
+<section class="rep-body">
+  <div class="container">
+    {% if not musicas %}
+    <p class="rep-empty">O repertório ainda está vazio. Adicione a primeira música.</p>
+    {% else %}
+    <p class="rep-empty" id="rep-vazio-filtro" {% if total_visivel %}hidden{% endif %}>Nenhuma música com essa procura.</p>
+    <div id="rep-lista">
+      {% for grupo in grupos %}
+      <section class="rep-grupo" data-bloco-grupo="{{ grupo.codigo }}" {% if not grupo.visiveis %}hidden{% endif %}>
+        <h2 class="rep-grupo-titulo">{{ grupo.nome }}</h2>
+        <ul class="rep-list">
+          {% for musica in grupo.musicas %}
+          <li data-bloco="{{ musica.bloco }}" data-tom="{{ musica.tom }}" {% if not musica.na_procura %}hidden{% endif %}>
+            <button
+              type="button"
+              class="rep-item"
+              data-rep-id="{{ musica.pk }}"
+              aria-haspopup="dialog"
+            >
+              <span class="rep-item-copy">
+                <span class="rep-item-nome">{{ musica.nome }}</span>
+                <span class="rep-item-artista">{{ musica.artista }}</span>
+                {% if musica.compositores %}
+                <span class="rep-item-compositores">{{ musica.compositores }}</span>
+                {% endif %}
+              </span>
+              <span class="rep-item-tom">{{ musica.tom }}</span>
+            </button>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<dialog class="rep-dialog" id="rep-dialog" aria-labelledby="rep-dialog-titulo">
+  <div class="rep-dialog-sheet">
+    <div class="rep-dialog-handle" aria-hidden="true"></div>
+    <div class="rep-dialog-bar">
+      <p class="rep-dialog-kicker" id="rep-dialog-artista"></p>
+      <button type="button" class="rep-dialog-close" data-rep-close aria-label="Fechar">
+        <span aria-hidden="true">&times;</span>
+      </button>
+    </div>
+    <div class="rep-dialog-scroll">
+      <p class="rep-dialog-bloco" id="rep-dialog-bloco"></p>
+      <h2 class="rep-dialog-titulo" id="rep-dialog-titulo"></h2>
+      <p class="rep-dialog-tom-wrap">
+        <span class="rep-dialog-tom-label">Tom</span>
+        <span class="rep-dialog-tom" id="rep-dialog-tom"></span>
+      </p>
+      <div class="rep-dialog-block">
+        <h3>Compositores</h3>
+        <p id="rep-dialog-compositores"></p>
+      </div>
+      <div class="rep-dialog-block">
+        <h3>Começo</h3>
+        <p class="rep-dialog-inicio" id="rep-dialog-inicio"></p>
+      </div>
+    </div>
+    <div class="rep-dialog-actions">
+      <a class="btn btn-primary" id="rep-dialog-editar" href="{% url 'home:repertorio_criar' %}">Editar</a>
+      <form method="post" id="rep-apagar-form" action="{% url 'home:repertorio' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-ghost rep-apagar">Apagar</button>
+      </form>
+    </div>
+  </div>
+</dialog>
+{{ musicas_json|json_script:"repertorio-dados" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'home/js/repertorio.js' %}?v=3"></script>
+{% endblock %}

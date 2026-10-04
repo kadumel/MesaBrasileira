@@ -31,6 +31,11 @@
         <li>
           <a href="{% url 'home:pedir_musica' %}" class="{% if nav_active == 'pedidos' %}nav-active{% endif %}">Pedir música</a>
         </li>
+        {% if pode_repertorio %}
+        <li>
+          <a href="{% url 'home:repertorio' %}" class="{% if nav_active == 'repertorio' %}nav-active{% endif %}">Repertório</a>
+        </li>
+        {% endif %}
         <li>
           <a href="{% url 'home:eventos' %}" class="{% if nav_active == 'eventos' %}nav-active{% endif %}">Eventos</a>
         </li>

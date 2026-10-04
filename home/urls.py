@@ -59,6 +59,10 @@ urlpatterns = [
         name="pedido_confirmado",
     ),
     path("pedir-musica/", views.pedir_musica, name="pedir_musica"),
+    path("repertorio/", views.repertorio, name="repertorio"),
+    path("repertorio/nova/", views.repertorio_criar, name="repertorio_criar"),
+    path("repertorio/<int:pk>/editar/", views.repertorio_editar, name="repertorio_editar"),
+    path("repertorio/<int:pk>/apagar/", views.repertorio_apagar, name="repertorio_apagar"),
     path("pedido-musica/", views.pedido_musica, name="pedido_musica"),
     path(
         "pedido-musica/<int:pk>/tocar/",

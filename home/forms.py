@@ -4,7 +4,14 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 
-from .models import Pedido, PedidoMusica, Produto, TamanhoProduto, MotivoRejeicao
+from .models import (
+    MotivoRejeicao,
+    MusicaRepertorio,
+    Pedido,
+    PedidoMusica,
+    Produto,
+    TamanhoProduto,
+)
 
 
 class EquipeLoginForm(AuthenticationForm):
@@ -402,3 +409,103 @@ class RejeitarPedidoMusicaForm(forms.Form):
 
     def clean_observacao_equipe(self):
         return (self.cleaned_data.get("observacao_equipe") or "").strip()[:300]
+
+
+TONS_REPERTORIO = [
+    "C",
+    "Cm",
+    "C#",
+    "Db",
+    "D",
+    "Dm",
+    "Eb",
+    "Em",
+    "Ebm",
+    "F",
+    "Fm",
+    "F#",
+    "F#m",
+    "Gb",
+    "G",
+    "Gm",
+    "Ab",
+    "Am",
+    "A",
+    "Bb",
+    "Bbm",
+    "B",
+    "Bm",
+]
+
+
+class MusicaRepertorioForm(forms.ModelForm):
+    class Meta:
+        model = MusicaRepertorio
+        fields = ["bloco", "nome", "artista", "compositores", "tom", "inicio"]
+        widgets = {
+            "bloco": forms.Select(attrs={"class": "form-input"}),
+            "nome": forms.TextInput(
+                attrs={
+                    "class": "form-input",
+                    "placeholder": "Nome da música",
+                    "autocomplete": "off",
+                    "required": True,
+                }
+            ),
+            "artista": forms.TextInput(
+                attrs={
+                    "class": "form-input",
+                    "placeholder": "Intérprete",
+                    "autocomplete": "off",
+                    "required": True,
+                }
+            ),
+            "compositores": forms.TextInput(
+                attrs={
+                    "class": "form-input",
+                    "placeholder": "Quem compôs",
+                    "autocomplete": "off",
+                }
+            ),
+            "tom": forms.TextInput(
+                attrs={
+                    "class": "form-input",
+                    "placeholder": "Ex.: Dm",
+                    "autocomplete": "off",
+                    "list": "tons-repertorio",
+                    "required": True,
+                    "maxlength": "20",
+                }
+            ),
+            "inicio": forms.Textarea(
+                attrs={
+                    "class": "form-input",
+                    "rows": 8,
+                    "placeholder": "Primeiros versos ou a entrada",
+                }
+            ),
+        }
+
+    def clean_nome(self):
+        nome = (self.cleaned_data.get("nome") or "").strip()
+        if not nome:
+            raise forms.ValidationError("Indique o nome da música.")
+        return nome
+
+    def clean_artista(self):
+        artista = (self.cleaned_data.get("artista") or "").strip()
+        if not artista:
+            raise forms.ValidationError("Indique o artista.")
+        return artista
+
+    def clean_compositores(self):
+        return (self.cleaned_data.get("compositores") or "").strip()
+
+    def clean_tom(self):
+        tom = (self.cleaned_data.get("tom") or "").strip()
+        if not tom:
+            raise forms.ValidationError("Indique o tom.")
+        return tom
+
+    def clean_inicio(self):
+        return (self.cleaned_data.get("inicio") or "").strip()
