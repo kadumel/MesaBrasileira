@@ -18,11 +18,22 @@ URL_MAX_LENGTH = 1000
 class EventoDestaque(models.Model):
     titulo = models.CharField(max_length=200)
     descricao = models.TextField(blank=True)
-    imagem = models.ImageField(upload_to="eventos/", blank=True, null=True)
+    imagem = models.ImageField(
+        upload_to="eventos/",
+        blank=True,
+        null=True,
+        help_text=(
+            "Proporção 16:10. Tamanho ideal: 1600×1000 px. "
+            "No cartão da lista a foto é cortada nesta proporção."
+        ),
+    )
     imagem_url = models.URLField(
         max_length=URL_MAX_LENGTH,
         blank=True,
-        help_text="URL externa da imagem (ex.: Instagram) se não enviar ficheiro.",
+        help_text=(
+            "URL externa da imagem (ex.: Instagram) se não enviar ficheiro. "
+            "Proporção 16:10. Tamanho ideal: 1600×1000 px."
+        ),
     )
     data_evento = models.DateField(null=True, blank=True)
     local = models.CharField(max_length=200, blank=True)
@@ -106,11 +117,22 @@ class SlideHome(models.Model):
         verbose_name="Mostrar subtítulo",
         help_text="Exibe o subtítulo no banner. Pode ficar só no admin.",
     )
-    imagem = models.ImageField(upload_to="slides/", blank=True, null=True)
+    imagem = models.ImageField(
+        upload_to="slides/",
+        blank=True,
+        null=True,
+        help_text=(
+            "Proporção 16:5, faixa larga. Tamanho ideal: 1920×600 px. "
+            "O banner recorta a imagem em toda a largura da página."
+        ),
+    )
     imagem_url = models.URLField(
         max_length=URL_MAX_LENGTH,
         blank=True,
-        help_text="Imagem do slide (recomendado 1920×600 px).",
+        help_text=(
+            "URL da imagem, se não enviar ficheiro. "
+            "Proporção 16:5. Tamanho ideal: 1920×600 px."
+        ),
     )
     tipo = models.CharField(max_length=20, choices=TIPOS, default=TIPO_EVENTO)
     evento = models.ForeignKey(
@@ -167,13 +189,22 @@ class SlideHome(models.Model):
 
 class Patrocinador(models.Model):
     nome = models.CharField(max_length=200)
-    logo = models.ImageField(upload_to="patrocinadores/", blank=True, null=True)
+    logo = models.ImageField(
+        upload_to="patrocinadores/",
+        blank=True,
+        null=True,
+        help_text=(
+            "Logo horizontal, proporção cerca de 5:3. Tamanho ideal: 800×480 px, "
+            "PNG com fundo transparente. Cabe numa caixa de 200×120 px, sem corte."
+        ),
+    )
     logo_url = models.URLField(
         max_length=URL_MAX_LENGTH,
         blank=True,
         help_text=(
             "URL da logo (ex.: link do Instagram). Ao guardar, a imagem é copiada "
-            "para o servidor — links do Instagram não funcionam direto no site."
+            "para o servidor — links do Instagram não funcionam direto no site. "
+            "Proporção cerca de 5:3. Tamanho ideal: 800×480 px."
         ),
     )
     site = models.URLField(
@@ -233,10 +264,22 @@ class Produto(models.Model):
     nome = models.CharField(max_length=200)
     descricao = models.TextField(blank=True)
     preco = models.DecimalField(max_digits=10, decimal_places=2)
-    imagem = models.ImageField(upload_to="produtos/", blank=True, null=True)
+    imagem = models.ImageField(
+        upload_to="produtos/",
+        blank=True,
+        null=True,
+        help_text=(
+            "Proporção 1:1 (quadrada). Tamanho ideal: 1200×1200 px. "
+            "No cartão da loja a foto é cortada em quadrado."
+        ),
+    )
     imagem_url = models.URLField(
         max_length=URL_MAX_LENGTH,
         blank=True,
+        help_text=(
+            "URL da imagem, se não enviar ficheiro. "
+            "Proporção 1:1. Tamanho ideal: 1200×1200 px."
+        ),
     )
     link_compra = models.URLField(
         max_length=URL_MAX_LENGTH,
@@ -518,10 +561,22 @@ class EventoSamba(models.Model):
     descricao = models.TextField(blank=True)
     data = models.DateTimeField()
     local = models.CharField(max_length=200)
-    imagem = models.ImageField(upload_to="samba/", blank=True, null=True)
+    imagem = models.ImageField(
+        upload_to="samba/",
+        blank=True,
+        null=True,
+        help_text=(
+            "Proporção 1:1 (quadrada). Tamanho ideal: 400×400 px. "
+            "Em «Pedir música» aparece num quadrado de 80×80 px."
+        ),
+    )
     imagem_url = models.URLField(
         max_length=URL_MAX_LENGTH,
         blank=True,
+        help_text=(
+            "URL da imagem, se não enviar ficheiro. "
+            "Proporção 1:1. Tamanho ideal: 400×400 px."
+        ),
     )
     aceita_pedidos = models.BooleanField(
         default=True,
@@ -835,7 +890,17 @@ class VideoEvento(models.Model):
         max_length=URL_MAX_LENGTH,
         help_text="Link do post ou reel no Instagram.",
     )
-    thumbnail = models.ImageField(upload_to="videos/", blank=True, null=True)
+    thumbnail = models.ImageField(
+        upload_to="videos/",
+        blank=True,
+        null=True,
+        verbose_name="Capa (upload)",
+        help_text=(
+            "Proporção 4:5 (vertical). Tamanho ideal: 1080×1350 px. "
+            "O cartão de vídeo recorta a capa nesta proporção. "
+            "Se vazio, usa a miniatura do Instagram."
+        ),
+    )
     thumbnail_url = models.URLField(
         max_length=URL_MAX_LENGTH,
         blank=True,
@@ -1019,7 +1084,11 @@ class ConfiguracaoHome(models.Model):
         blank=True,
         null=True,
         verbose_name="Logo personalizada",
-        help_text="Opcional. Se vazio, usa a logo padrão do site (ficheiro estático).",
+        help_text=(
+            "Opcional. Se vazio, usa a logo padrão do site. "
+            "Proporção 1:1 (quadrada). Tamanho ideal: 800×800 px. "
+            "Aparece recortada num quadrado de até 320 px."
+        ),
     )
     video_instagram_url = models.URLField(
         max_length=URL_MAX_LENGTH,
@@ -1034,7 +1103,8 @@ class ConfiguracaoHome(models.Model):
         verbose_name="Imagem de capa (Instagram)",
         help_text=(
             "Opcional. Se enviar, a imagem aparece clicável e abre o link do Instagram "
-            "(em vez do player incorporado)."
+            "(em vez do player incorporado). "
+            "Proporção 4:5. Tamanho ideal: 1080×1350 px."
         ),
     )
     instagram_imagem_url = models.URLField(
@@ -1058,7 +1128,11 @@ class ConfiguracaoHome(models.Model):
         blank=True,
         null=True,
         verbose_name="Capa do vídeo",
-        help_text="Imagem exibida antes de dar play (opcional).",
+        help_text=(
+            "Imagem exibida antes de dar play (opcional). "
+            "Proporção 4:5. Tamanho ideal: 1080×1350 px. "
+            "No hero é recortada num retrato de até 320×400 px."
+        ),
     )
     audio_roda = models.FileField(
         upload_to="home/roda/audio/",
@@ -1651,6 +1725,15 @@ class BlocoHistoria(models.Model):
         upload_to="historias/blocos/",
         blank=True,
         verbose_name="Fotografia",
+        help_text=(
+            "O tamanho depende da posição. "
+            "Esquerda ou direita, pequena ou média: altura livre, pelo menos 1200 px de largura. "
+            "Grande: cerca de 2:1, 1060×512 px. "
+            "Margem: 400 px de largura, altura livre. "
+            "Centro: 1100 px de largura, altura livre. "
+            "Larga: cerca de 2,4:1, 1664×704 px. "
+            "Sangria: cerca de 4,3:1, 2400×560 px."
+        ),
     )
     legenda = models.CharField(max_length=300, blank=True, verbose_name="Legenda")
     credito = models.CharField(max_length=200, blank=True, verbose_name="Crédito")

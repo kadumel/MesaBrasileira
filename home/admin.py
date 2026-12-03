@@ -73,7 +73,10 @@ class ConfiguracaoHomeAdmin(admin.ModelAdmin):
             "Logo",
             {
                 "fields": ("logo_arquivo",),
-                "description": "Usado quando o modo é «Logo». Deixe vazio para a logo padrão do site.",
+                "description": (
+                    "Usado quando o modo é «Logo». Deixe vazio para a logo padrão do site. "
+                    "Proporção 1:1. Tamanho ideal: 800×800 px."
+                ),
             },
         ),
         (
@@ -87,7 +90,8 @@ class ConfiguracaoHomeAdmin(admin.ModelAdmin):
                 "description": (
                     "Link do post/reel (obrigatório). "
                     "Se enviar imagem de capa (upload ou URL), ela aparece clicável "
-                    "e abre o Instagram; sem imagem, usa o player incorporado."
+                    "e abre o Instagram; sem imagem, usa o player incorporado. "
+                    "Capa: proporção 4:5. Tamanho ideal: 1080×1350 px."
                 ),
             },
         ),
@@ -97,7 +101,8 @@ class ConfiguracaoHomeAdmin(admin.ModelAdmin):
                 "fields": ("video_arquivo", "video_poster"),
                 "description": (
                     "Usado quando o modo é «Vídeo enviado». "
-                    "Os ficheiros ficam em MEDIA_ROOT (configure o volume no Railway)."
+                    "Os ficheiros ficam em MEDIA_ROOT (configure o volume no Railway). "
+                    "Capa: proporção 4:5. Tamanho ideal: 1080×1350 px."
                 ),
             },
         ),
@@ -269,7 +274,13 @@ class EventoDestaqueAdmin(admin.ModelAdmin):
         ),
         (
             "Imagem",
-            {"fields": ("imagem", "imagem_url")},
+            {
+                "fields": ("imagem", "imagem_url"),
+                "description": (
+                    "Proporção 16:10. Tamanho ideal: 1600×1000 px. "
+                    "No cartão da lista a foto é cortada nesta proporção."
+                ),
+            },
         ),
         (
             "Publicação",
@@ -305,6 +316,10 @@ class SlideHomeAdmin(admin.ModelAdmin):
                     "link",
                     "ordem",
                     "ativo",
+                ),
+                "description": (
+                    "Imagem do banner: proporção 16:5, faixa larga. "
+                    "Tamanho ideal: 1920×600 px."
                 ),
             },
         ),
@@ -385,6 +400,10 @@ class PatrocinadorAdmin(admin.ModelAdmin):
                     "site",
                     "ordem",
                     "ativo",
+                ),
+                "description": (
+                    "Logo horizontal, proporção cerca de 5:3. "
+                    "Tamanho ideal: 800×480 px, PNG com fundo transparente."
                 ),
             },
         ),
@@ -478,6 +497,10 @@ class ProdutoAdmin(admin.ModelAdmin):
                     "imagem",
                     "imagem_url",
                     "link_compra",
+                ),
+                "description": (
+                    "Foto do produto: proporção 1:1 (quadrada). "
+                    "Tamanho ideal: 1200×1200 px."
                 ),
             },
         ),
@@ -685,6 +708,10 @@ class EventoSambaAdmin(admin.ModelAdmin):
                     "imagem",
                     "imagem_url",
                 ),
+                "description": (
+                    "Foto: proporção 1:1 (quadrada). Tamanho ideal: 400×400 px. "
+                    "Na página aparece num quadrado de 80×80 px."
+                ),
             },
         ),
         (
@@ -782,6 +809,11 @@ class VideoEventoAdmin(admin.ModelAdmin):
                     "ordem",
                     "destaque",
                     "ativo",
+                ),
+                "description": (
+                    "Capa manual: proporção 4:5 (vertical). "
+                    "Tamanho ideal: 1080×1350 px. "
+                    "Se ficar vazia, usa a miniatura do Instagram."
                 ),
             },
         ),
