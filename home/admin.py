@@ -318,8 +318,8 @@ class SlideHomeAdmin(admin.ModelAdmin):
                     "ativo",
                 ),
                 "description": (
-                    "Imagem do banner: proporção 16:5, faixa larga. "
-                    "Tamanho ideal: 1920×600 px."
+                    "Imagem do banner: proporção 3:1, faixa larga. "
+                    "Tamanho ideal: 2100×700 px. A imagem aparece inteira, sem corte."
                 ),
             },
         ),

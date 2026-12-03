@@ -122,8 +122,8 @@ class SlideHome(models.Model):
         blank=True,
         null=True,
         help_text=(
-            "Proporção 16:5, faixa larga. Tamanho ideal: 1920×600 px. "
-            "O banner recorta a imagem em toda a largura da página."
+            "Faixa larga, proporção 3:1. Tamanho ideal: 2100×700 px. "
+            "A imagem aparece inteira, na largura da página, sem corte."
         ),
     )
     imagem_url = models.URLField(
@@ -131,7 +131,7 @@ class SlideHome(models.Model):
         blank=True,
         help_text=(
             "URL da imagem, se não enviar ficheiro. "
-            "Proporção 16:5. Tamanho ideal: 1920×600 px."
+            "Proporção 3:1. Tamanho ideal: 2100×700 px. Aparece inteira, sem corte."
         ),
     )
     tipo = models.CharField(max_length=20, choices=TIPOS, default=TIPO_EVENTO)

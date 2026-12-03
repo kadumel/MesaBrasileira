@@ -74,12 +74,11 @@
   }
 
   if (typeof Swiper !== "undefined" && document.querySelector(".banner-swiper")) {
-    const bannerMobile = window.matchMedia("(max-width: 900px)");
     const bannerSwiper = new Swiper(".banner-swiper", {
       slidesPerView: 1,
       loop: true,
       speed: 600,
-      autoHeight: bannerMobile.matches,
+      autoHeight: true,
       autoplay: {
         delay: 5500,
         disableOnInteraction: false,
@@ -93,9 +92,9 @@
         prevEl: ".banner-prev",
       },
     });
-    bannerMobile.addEventListener("change", (event) => {
-      bannerSwiper.params.autoHeight = event.matches;
-      bannerSwiper.update();
+    document.querySelectorAll(".banner-slide-img").forEach((img) => {
+      if (img.complete) return;
+      img.addEventListener("load", () => bannerSwiper.updateAutoHeight(), { once: true });
     });
   }
 
