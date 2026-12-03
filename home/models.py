@@ -1067,8 +1067,8 @@ class ConfiguracaoHome(models.Model):
         validators=[FileExtensionValidator(allowed_extensions=["mp3"])],
         verbose_name="Samba da página inicial (MP3)",
         help_text=(
-            "MP3 tocado automaticamente no hero da roda. "
-            "Se vazio, usa o ficheiro padrão do site. "
+            "Usado só quando não há faixas ativas na lista «Faixas da roda». "
+            "Se vazio, e também não houver faixas, usa o ficheiro padrão do site. "
             "Gravado no volume MEDIA_ROOT (Railway)."
         ),
     )
@@ -1268,6 +1268,58 @@ class ConfiguracaoHome(models.Model):
             return self.audio_roda.url
         return ""
 
+    def faixas_para_reproducao(self):
+        """MP3s da roda, por ordem. Sem faixas ativas, cai no MP3 único ou no padrão."""
+        from django.templatetags.static import static
+
+        ativas = [faixa for faixa in self.faixas.all() if faixa.ativo and faixa.arquivo]
+        if ativas:
+            lista = []
+            for indice, faixa in enumerate(ativas, start=1):
+                titulo = (faixa.titulo or "").strip() or f"Faixa {indice}"
+                lista.append({"titulo": titulo, "src": faixa.arquivo.url})
+            return lista
+        if self.audio_roda:
+            return [{"titulo": "Samba da roda", "src": self.audio_roda.url}]
+        return [{"titulo": "O mesa chegou", "src": static("home/audio/o-mesa-chegou.mp3")}]
+
+
+class FaixaSamba(models.Model):
+    """MP3 da página. Várias faixas ativas tocam em sequência e recomeçam no fim."""
+
+    configuracao = models.ForeignKey(
+        ConfiguracaoHome,
+        on_delete=models.CASCADE,
+        related_name="faixas",
+        verbose_name="Configuração",
+    )
+    titulo = models.CharField(
+        max_length=120,
+        blank=True,
+        verbose_name="Título",
+        help_text="Opcional. Aparece junto ao botão de play.",
+    )
+    arquivo = models.FileField(
+        upload_to="home/roda/audio/",
+        validators=[FileExtensionValidator(allowed_extensions=["mp3"])],
+        verbose_name="Ficheiro MP3",
+        help_text="As faixas ativas tocam por ordem e, no fim da última, voltam à primeira.",
+    )
+    ordem = models.PositiveIntegerField(
+        default=0,
+        verbose_name="Ordem",
+        help_text="Menor número toca primeiro.",
+    )
+    ativo = models.BooleanField(default=True, verbose_name="Ativa")
+
+    class Meta:
+        ordering = ["ordem", "id"]
+        verbose_name = "Faixa da roda"
+        verbose_name_plural = "Faixas da roda"
+
+    def __str__(self):
+        return (self.titulo or "").strip() or self.arquivo.name or "Faixa"
+
 
 class Contato(models.Model):
     """Contacto cadastrado (nome, telefone, email) — página «Contato»."""
@@ -1442,10 +1494,27 @@ class Historia(models.Model):
         blank=True,
         verbose_name="Quem escreve",
     )
+    chamada = models.ImageField(
+        upload_to="historias/chamadas/",
+        blank=True,
+        verbose_name="Imagem da chamada",
+        help_text=(
+            "Foto da página principal, na caixa grande ao lado do título. "
+            "Proporção 4:3. Tamanho ideal: 1200×900 px. "
+            "Na lista, a mesma foto é cortada num quadrado de 88×88 px. "
+            "Se ficar vazia, usa-se a fotografia de abertura."
+        ),
+    )
     capa = models.ImageField(
         upload_to="historias/capas/",
         blank=True,
         verbose_name="Fotografia de abertura",
+        help_text=(
+            "Foto dentro da história, por baixo do título. O recorte depende da posição. "
+            "Larga: 1664×704 px. "
+            "Sangria: 2400×560 px. "
+            "Centro: 1100 px de largura, altura livre."
+        ),
     )
     capa_legenda = models.CharField(max_length=300, blank=True, verbose_name="Legenda da abertura")
     capa_credito = models.CharField(
@@ -1459,6 +1528,11 @@ class Historia(models.Model):
         choices=CAPA_POSICOES,
         default=CAPA_LARGA,
         verbose_name="Posição da abertura",
+        help_text=(
+            "Larga ocupa uma faixa de 832×352 px (envie 1664×704 px). "
+            "Sangria vai de ponta a ponta, com 352 px de altura (envie 2400×560 px). "
+            "Centro fica na coluna do texto, com 544 px de largura (envie 1100 px de largura)."
+        ),
     )
     publicada_em = models.DateField(
         default=timezone.localdate,
@@ -1507,6 +1581,13 @@ class Historia(models.Model):
         if (self.capa_legenda or "").strip():
             return ""
         return "Fotografia de abertura"
+
+    @property
+    def foto_chamada(self):
+        """Imagem da lista. Se não houver chamada, usa a fotografia de abertura."""
+        if self.chamada:
+            return self.chamada
+        return self.capa
 
 
 class BlocoHistoria(models.Model):

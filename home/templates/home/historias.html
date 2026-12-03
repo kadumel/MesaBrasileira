@@ -27,10 +27,10 @@
     </header>
 
     {% if capa %}
-    <a class="revista-destaque reveal{% if not capa.capa %} revista-destaque--sem-foto{% endif %}" href="{{ capa.get_absolute_url }}">
-      {% if capa.capa %}
+    <a class="revista-destaque reveal{% if not capa.foto_chamada %} revista-destaque--sem-foto{% endif %}" href="{{ capa.get_absolute_url }}">
+      {% if capa.foto_chamada %}
       <div class="revista-destaque-foto">
-        <img src="{{ capa.capa.url }}" alt="" width="960" height="720">
+        <img src="{{ capa.foto_chamada.url }}" alt="" width="1200" height="900">
       </div>
       {% endif %}
       <div class="revista-destaque-texto">
@@ -57,10 +57,10 @@
     <ul class="revista-indice reveal-stagger">
       {% for historia in restantes %}
       <li>
-        <a href="{{ historia.get_absolute_url }}"{% if not historia.capa %} class="revista-indice-link--sem-foto"{% endif %}>
+        <a href="{{ historia.get_absolute_url }}"{% if not historia.foto_chamada %} class="revista-indice-link--sem-foto"{% endif %}>
           <span class="revista-indice-num" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>
-          {% if historia.capa %}
-          <img class="revista-indice-foto" src="{{ historia.capa.url }}" alt="" width="96" height="96">
+          {% if historia.foto_chamada %}
+          <img class="revista-indice-foto" src="{{ historia.foto_chamada.url }}" alt="" width="88" height="88">
           {% endif %}
           <span class="revista-indice-corpo">
             {% if historia.musica %}

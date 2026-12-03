@@ -15,7 +15,9 @@
     <p class="eyebrow">Na roda</p>
     <div class="rep-heading">
       <h1>Repertório</h1>
+      {% if pode_repertorio %}
       <a class="btn btn-primary" href="{% url 'home:repertorio_criar' %}">Nova música</a>
+      {% endif %}
     </div>
     <p class="rep-lead">Toque numa música para ver compositores e o começo.</p>
 
@@ -73,7 +75,7 @@
 <section class="rep-body">
   <div class="container">
     {% if not musicas %}
-    <p class="rep-empty">O repertório ainda está vazio. Adicione a primeira música.</p>
+    <p class="rep-empty">O repertório ainda está vazio.{% if pode_repertorio %} Adicione a primeira música.{% endif %}</p>
     {% else %}
     <p class="rep-empty" id="rep-vazio-filtro" {% if total_visivel %}hidden{% endif %}>Nenhuma música com essa procura.</p>
     <div id="rep-lista">
@@ -133,6 +135,7 @@
         <p class="rep-dialog-inicio" id="rep-dialog-inicio"></p>
       </div>
     </div>
+    {% if pode_repertorio %}
     <div class="rep-dialog-actions">
       <a class="btn btn-primary" id="rep-dialog-editar" href="{% url 'home:repertorio_criar' %}">Editar</a>
       <form method="post" id="rep-apagar-form" action="{% url 'home:repertorio' %}">
@@ -140,6 +143,7 @@
         <button type="submit" class="btn btn-ghost rep-apagar">Apagar</button>
       </form>
     </div>
+    {% endif %}
   </div>
 </dialog>
 {{ musicas_json|json_script:"repertorio-dados" }}

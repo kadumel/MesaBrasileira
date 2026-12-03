@@ -17,6 +17,7 @@ from .models import (
     Patrocinador,
     Pedido,
     PedidoMusica,
+    FaixaSamba,
     Produto,
     SlideHome,
     SobrePagina,
@@ -43,9 +44,19 @@ class MotivoRejeicaoAdmin(admin.ModelAdmin):
     ordering = ("ordem", "nome")
 
 
+class FaixaSambaInline(admin.TabularInline):
+    model = FaixaSamba
+    extra = 1
+    fields = ("ordem", "titulo", "arquivo", "ativo")
+    ordering = ("ordem", "id")
+    verbose_name = "Faixa"
+    verbose_name_plural = "Faixas da roda (tocam por ordem e voltam ao início)"
+
+
 @admin.register(ConfiguracaoHome)
 class ConfiguracaoHomeAdmin(admin.ModelAdmin):
     readonly_fields = ("preview_intro", "preview_audio_roda")
+    inlines = (FaixaSambaInline,)
 
     fieldsets = (
         (
@@ -95,9 +106,10 @@ class ConfiguracaoHomeAdmin(admin.ModelAdmin):
             {
                 "fields": ("audio_roda", "preview_audio_roda"),
                 "description": (
-                    "MP3 tocado automaticamente no hero da roda de samba. "
-                    "Se vazio, usa o ficheiro padrão do site. "
-                    "O ficheiro fica em MEDIA_ROOT (configure o volume no Railway)."
+                    "Para várias músicas, use a lista «Faixas da roda» no fim desta página. "
+                    "Elas tocam por ordem e, no fim, voltam à primeira. "
+                    "O MP3 único abaixo só entra se essa lista não tiver faixas ativas. "
+                    "Os ficheiros ficam em MEDIA_ROOT (configure o volume no Railway)."
                 ),
             },
         ),
@@ -177,12 +189,28 @@ class ConfiguracaoHomeAdmin(admin.ModelAdmin):
 
     @admin.display(description="Pré-visualização do MP3")
     def preview_audio_roda(self, obj):
-        if not obj or not obj.audio_roda:
-            return "Nenhum MP3 enviado — a home usa o samba padrão."
-        return format_html(
-            '<audio src="{}" controls style="max-width:320px;width:100%"></audio>',
+        if not obj or not obj.pk:
+            return "—"
+        total = obj.faixas.filter(ativo=True).exclude(arquivo="").count()
+        nota = ""
+        if total:
+            nota = format_html(
+                '<p style="margin:0 0 .5rem">{} faixa(s) ativa(s) na lista do fim da página. '
+                "São essas que tocam no site, por ordem, em ciclo.</p>",
+                total,
+            )
+        if not obj.audio_roda:
+            fallback = "Nenhum MP3 único. Sem faixas ativas, a home usa o samba padrão."
+            if nota:
+                return format_html("{}{}", nota, fallback)
+            return fallback
+        player = format_html(
+            '<audio src="{}" controls preload="none" style="max-width:320px;width:100%"></audio>',
             obj.audio_roda.url,
         )
+        if nota:
+            return format_html("{}{}", nota, player)
+        return player
 
     def save_model(self, request, obj, form, change):
         capa_ok = False
@@ -871,9 +899,24 @@ class HistoriaAdmin(admin.ModelAdmin):
             },
         ),
         (
+            "Chamada na revista",
+            {
+                "fields": ("chamada",),
+                "description": (
+                    "Esta foto só aparece na página principal. "
+                    "A caixa grande está em proporção 4:3 — tamanho ideal 1200×900 px."
+                ),
+            },
+        ),
+        (
             "Fotografia de abertura",
             {
                 "fields": ("capa", "capa_legenda", "capa_credito", "capa_posicao"),
+                "description": (
+                    "Esta foto só aparece dentro da história. "
+                    "Larga: 1664×704 px. Sangria: 2400×560 px. "
+                    "Centro: 1100 px de largura, altura livre."
+                ),
             },
         ),
         (
@@ -884,13 +927,14 @@ class HistoriaAdmin(admin.ModelAdmin):
         ),
     )
 
-    @admin.display(description="Capa")
+    @admin.display(description="Chamada")
     def preview(self, obj):
-        if not obj.capa:
+        foto = obj.foto_chamada
+        if not foto:
             return "—"
         return format_html(
             '<img src="{}" alt="" width="48" height="48" style="object-fit:cover;border-radius:2px"/>',
-            obj.capa.url,
+            foto.url,
         )
 
     @admin.display(description="No site")

@@ -20,27 +20,22 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   {% block extra_css %}{% endblock %}
-  <link rel="stylesheet" href="{% static 'home/css/main.css' %}?v=37">
+  <link rel="stylesheet" href="{% static 'home/css/main.css' %}?v=44">
   {% block page_css %}{% endblock %}
 </head>
 <body>
+  {% with faixas_samba=config_home.faixas_para_reproducao %}
+  {{ faixas_samba|json_script:"site-audio-faixas" }}
   <audio
     id="site-samba-audio"
     data-site-audio
-    loop
-    autoplay
     preload="auto"
     playsinline
-  >
-    {% if config_home.audio_roda %}
-    <source src="{{ config_home.audio_roda.url }}" type="audio/mpeg">
-    {% else %}
-    <source src="{% static 'home/audio/o-mesa-chegou.mp3' %}" type="audio/mpeg">
-    {% endif %}
-  </audio>
-  <script src="{% static 'home/js/site-audio.js' %}?v=3"></script>
+  ></audio>
+  <script src="{% static 'home/js/site-audio.js' %}?v=5"></script>
   <div class="grain" aria-hidden="true"></div>
   {% include "home/includes/header.html" %}
+  {% endwith %}
   <main class="{% block main_class %}{% endblock %}">
     {% if messages %}
     <div class="container site-messages" role="status">
@@ -53,6 +48,6 @@
   </main>
   {% include "home/includes/footer.html" %}
   {% block extra_js %}{% endblock %}
-  <script src="{% static 'home/js/main.js' %}?v=16"></script>
+  <script src="{% static 'home/js/main.js' %}?v=18"></script>
 </body>
 </html>

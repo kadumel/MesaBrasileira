@@ -13,7 +13,9 @@ from PIL import Image
 
 from home.models import (
     BlocoHistoria,
+    ConfiguracaoHome,
     EventoSamba,
+    FaixaSamba,
     Historia,
     InscricaoPush,
     MotivoRejeicao,
@@ -392,17 +394,25 @@ class RepertorioTests(TestCase):
             inicio="Numa folha qualquer eu desenho um sol amarelo",
         )
 
-    def test_anonimo_vai_para_o_login(self):
+    def test_anonimo_so_le(self):
         res = self.client.get(reverse("home:repertorio"))
-        self.assertEqual(res.status_code, 302)
-        self.assertIn("/accounts/login/", res.url)
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, "Aquarela")
+        self.assertNotContains(res, "Nova música")
+        self.assertNotContains(res, 'id="rep-dialog-editar"')
+        self.assertNotContains(res, 'id="rep-apagar-form"')
+        inicio = self.client.get(reverse("home:index"))
+        self.assertContains(inicio, reverse("home:repertorio"))
 
-    def test_publico_nao_entra(self):
+    def test_publico_so_le(self):
         self.client.force_login(self.publico)
         res = self.client.get(reverse("home:repertorio"))
-        self.assertEqual(res.status_code, 403)
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, "Aquarela")
+        self.assertNotContains(res, "Nova música")
+        self.assertNotContains(res, "repertorio/nova")
         inicio = self.client.get(reverse("home:index"))
-        self.assertNotContains(inicio, reverse("home:repertorio"))
+        self.assertContains(inicio, reverse("home:repertorio"))
 
     def test_staff_ve_lista_compacta_e_atalho_no_menu(self):
         self.client.force_login(self.staff)
@@ -415,6 +425,9 @@ class RepertorioTests(TestCase):
         self.assertContains(res, 'id="rep-dialog"')
         self.assertContains(res, "Numa folha qualquer")
         self.assertContains(res, reverse("home:repertorio"))
+        self.assertContains(res, "Nova música")
+        self.assertContains(res, 'id="rep-dialog-editar"')
+        self.assertContains(res, 'id="rep-apagar-form"')
 
     def test_admin_e_equipe_entram(self):
         self.client.force_login(self.admin)
@@ -514,6 +527,38 @@ class RepertorioTests(TestCase):
             },
         )
         self.assertEqual(res.status_code, 403)
+        self.assertFalse(MusicaRepertorio.objects.filter(nome="Segredo").exists())
+
+    def test_publico_nao_edita_nem_apaga(self):
+        self.client.force_login(self.publico)
+        editar = self.client.post(
+            reverse("home:repertorio_editar", args=[self.musica.pk]),
+            {
+                "bloco": "1",
+                "nome": "Aquarela",
+                "artista": "Outro",
+                "tom": "C",
+            },
+        )
+        self.assertEqual(editar.status_code, 403)
+        self.musica.refresh_from_db()
+        self.assertEqual(self.musica.artista, "Toquinho")
+        apagar = self.client.post(reverse("home:repertorio_apagar", args=[self.musica.pk]))
+        self.assertEqual(apagar.status_code, 403)
+        self.assertTrue(MusicaRepertorio.objects.filter(pk=self.musica.pk).exists())
+
+    def test_visitante_nao_cria(self):
+        res = self.client.post(
+            reverse("home:repertorio_criar"),
+            {
+                "bloco": "1",
+                "nome": "Segredo",
+                "artista": "Alguém",
+                "tom": "C",
+            },
+        )
+        self.assertEqual(res.status_code, 302)
+        self.assertIn("/accounts/login/", res.url)
         self.assertFalse(MusicaRepertorio.objects.filter(nome="Segredo").exists())
 
 
@@ -620,4 +665,116 @@ class HistoriaRevistaTests(TestCase):
         self.assertContains(res, "revista-foto--direita")
         self.assertContains(res, "revista-foto--grande")
         self.assertContains(res, "revista-texto--abrir")
+
+    def test_chamada_na_lista_e_abertura_no_detalhe(self):
+        historia = Historia.objects.create(
+            titulo="Duas fotos",
+            publicada=True,
+            destaque=True,
+            capa=_png("abertura.png"),
+            chamada=_png("chamada.png"),
+        )
+        lista = self.client.get(reverse("home:historias"))
+        self.assertContains(lista, "chamada")
+        self.assertNotContains(lista, "abertura")
+        detalhe = self.client.get(historia.get_absolute_url())
+        self.assertContains(detalhe, "abertura")
+        self.assertNotContains(detalhe, "chamada")
+
+
+class ContaNavTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.user = User.objects.create_user(
+            username="ana@example.com",
+            email="ana@example.com",
+            password="senha-teste",
+            first_name="Ana",
+        )
+
+    def test_anonimo_ve_entrar_sem_instagram_na_barra(self):
+        res = self.client.get(reverse("home:index"))
+        self.assertContains(res, "Entrar")
+        self.assertNotContains(
+            res, 'class="btn btn-ghost btn-sm" target="_blank" rel="noopener">Instagram'
+        )
+        self.assertNotContains(res, "nav-account-menu")
+
+    def test_autenticado_ve_menu_da_conta(self):
+        self.client.force_login(self.user)
+        res = self.client.get(reverse("home:index"))
+        self.assertContains(res, "Ana")
+        self.assertContains(res, "nav-account-menu")
+        self.assertContains(res, "Alterar senha")
+        self.assertContains(res, reverse("home:alterar_senha"))
+        self.assertContains(res, "Instagram")
+        self.assertContains(res, 'role="menuitem">Sair')
+        self.assertNotContains(res, 'class="btn btn-ghost btn-sm">Sair')
+        self.assertNotContains(
+            res, 'class="btn btn-ghost btn-sm" target="_blank" rel="noopener">Instagram'
+        )
+
+    def test_alterar_senha_exige_login(self):
+        res = self.client.get(reverse("home:alterar_senha"))
+        self.assertEqual(res.status_code, 302)
+        self.assertIn("/accounts/login/", res.url)
+
+    def test_alterar_senha(self):
+        self.client.force_login(self.user)
+        url = reverse("home:alterar_senha")
+        pagina = self.client.get(url)
+        self.assertEqual(pagina.status_code, 200)
+        self.assertContains(pagina, "Ana")
+        res = self.client.post(
+            url,
+            {
+                "old_password": "senha-teste",
+                "new_password1": "nova-senha-123",
+                "new_password2": "nova-senha-123",
+            },
+        )
+        self.assertRedirects(res, reverse("home:index"))
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("nova-senha-123"))
+
+
+class FaixasSambaTests(TestCase):
+    def test_faixas_ativas_entram_por_ordem(self):
+        config = ConfiguracaoHome.get_solo()
+        FaixaSamba.objects.create(
+            configuracao=config,
+            titulo="Segunda",
+            arquivo=SimpleUploadedFile("segunda.mp3", b"b"),
+            ordem=2,
+        )
+        FaixaSamba.objects.create(
+            configuracao=config,
+            titulo="",
+            arquivo=SimpleUploadedFile("primeira.mp3", b"a"),
+            ordem=1,
+        )
+        FaixaSamba.objects.create(
+            configuracao=config,
+            titulo="Oculta",
+            arquivo=SimpleUploadedFile("oculta.mp3", b"c"),
+            ordem=0,
+            ativo=False,
+        )
+
+        titulos = [item["titulo"] for item in config.faixas_para_reproducao()]
+        self.assertEqual(titulos, ["Faixa 1", "Segunda"])
+
+        res = self.client.get(reverse("home:index"))
+        self.assertContains(res, "Segunda")
+        self.assertNotContains(res, "Oculta")
+        self.assertNotContains(res, "autoplay")
+        self.assertContains(res, "data-site-audio-prev")
+        self.assertContains(res, "Lista de músicas")
+        self.assertContains(res, "Em sequência")
+
+    def test_sem_faixas_usa_o_samba_padrao(self):
+        config = ConfiguracaoHome.get_solo()
+        faixas = config.faixas_para_reproducao()
+        self.assertEqual(len(faixas), 1)
+        self.assertTrue(faixas[0]["src"].endswith("o-mesa-chegou.mp3"))
 

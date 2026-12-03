@@ -89,6 +89,11 @@ urlpatterns = [
         name="login",
     ),
     path("accounts/logout/", LogoutView.as_view(), name="logout"),
+    path(
+        "accounts/alterar-senha/",
+        views_auth.AlterarSenhaView.as_view(),
+        name="alterar_senha",
+    ),
     path("accounts/cadastro/", views_auth.cadastro, name="cadastro"),
     path(
         "accounts/cadastro/verifique-email/",

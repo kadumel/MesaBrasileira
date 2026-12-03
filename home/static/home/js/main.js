@@ -29,6 +29,30 @@
     });
   }
 
+  const accountMenus = document.querySelectorAll(".nav-account-menu");
+  accountMenus.forEach((menu) => {
+    menu.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => {
+        menu.removeAttribute("open");
+      });
+    });
+  });
+
+  if (accountMenus.length) {
+    document.addEventListener("click", (event) => {
+      accountMenus.forEach((menu) => {
+        if (!menu.contains(event.target)) {
+          menu.removeAttribute("open");
+        }
+      });
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      accountMenus.forEach((menu) => menu.removeAttribute("open"));
+    });
+  }
+
   const revealEls = document.querySelectorAll(".reveal, .reveal-stagger");
   if (revealEls.length && "IntersectionObserver" in window) {
     const observer = new IntersectionObserver(
@@ -87,6 +111,10 @@
     }
 
     function pauseSiteAudioForVideo() {
+      if (window.MesaAudio) {
+        window.MesaAudio.pauseTemporary();
+        return;
+      }
       if (siteAudio && !siteAudio.paused) {
         siteAudio.dataset.videoPause = "1";
         siteAudio.pause();
@@ -94,6 +122,10 @@
     }
 
     function resumeSiteAudioAfterVideo() {
+      if (window.MesaAudio) {
+        window.MesaAudio.resumeTemporary();
+        return;
+      }
       if (!siteAudio || siteAudio.dataset.videoPause !== "1") return;
       delete siteAudio.dataset.videoPause;
       const play = siteAudio.play();

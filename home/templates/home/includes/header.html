@@ -9,21 +9,79 @@
       </span>
     </a>
     <div class="nav-end">
-      <button
-        type="button"
-        class="nav-audio-toggle"
-        data-site-audio-toggle
-        aria-label="Tocar música"
-        aria-pressed="false"
-      >
-        <svg class="nav-audio-icon nav-audio-icon--play" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-          <path fill="currentColor" d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86a1 1 0 0 0-1.5.86z"/>
-        </svg>
-        <svg class="nav-audio-icon nav-audio-icon--pause" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-          <rect fill="currentColor" x="6" y="5" width="4" height="14" rx="1"/>
-          <rect fill="currentColor" x="14" y="5" width="4" height="14" rx="1"/>
-        </svg>
-      </button>
+      <div class="nav-audio{% if faixas_samba|length < 2 %} is-single{% endif %}" data-site-audio-controls role="group" aria-label="Samba da página">
+        <button type="button" class="nav-audio-skip" data-site-audio-prev aria-label="Faixa anterior">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M6 5h2.2v14H6z"/>
+            <path fill="currentColor" d="M19.2 5.9 9.5 12l9.7 6.1z"/>
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="nav-audio-toggle"
+          data-site-audio-toggle
+          aria-label="Tocar música"
+          aria-pressed="false"
+        >
+          <svg class="nav-audio-icon nav-audio-icon--play" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86a1 1 0 0 0-1.5.86z"/>
+          </svg>
+          <svg class="nav-audio-icon nav-audio-icon--pause" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <rect fill="currentColor" x="6" y="5" width="4" height="14" rx="1"/>
+            <rect fill="currentColor" x="14" y="5" width="4" height="14" rx="1"/>
+          </svg>
+        </button>
+        <button type="button" class="nav-audio-skip" data-site-audio-next aria-label="Faixa seguinte">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M15.8 5h2.2v14h-2.2z"/>
+            <path fill="currentColor" d="M4.8 5.9 14.5 12 4.8 18.1z"/>
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="nav-audio-list-btn"
+          data-site-audio-list
+          aria-expanded="false"
+          aria-controls="site-audio-panel"
+          aria-haspopup="dialog"
+          aria-label="Lista de músicas"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M4 6.5h9.2v1.7H4zm0 4.7h9.2v1.7H4zM4 16h6.4v1.7H4z"/>
+            <path fill="currentColor" d="M16.2 8.2v6.15a2.15 2.15 0 1 1-1.35-1.99V9.15L20 8.05V6.4z"/>
+          </svg>
+        </button>
+        <span class="nav-audio-title" data-site-audio-title {% if not faixas_samba.0.titulo %}hidden{% endif %}>{{ faixas_samba.0.titulo }}</span>
+        <div class="nav-audio-panel" id="site-audio-panel" data-site-audio-panel role="dialog" aria-label="Lista de músicas" hidden>
+          <p class="nav-audio-panel-kicker">Samba da roda</p>
+          {% if faixas_samba|length > 1 %}
+          <button type="button" class="nav-audio-sequence" data-site-audio-sequence aria-pressed="true">
+            <span class="nav-audio-sequence-copy">
+              <strong>Em sequência</strong>
+              <span data-site-audio-note>No fim de cada música, toca a próxima.</span>
+            </span>
+            <span class="nav-audio-sequence-switch" aria-hidden="true"></span>
+          </button>
+          {% endif %}
+          <ol class="nav-audio-tracks">
+            {% for faixa in faixas_samba %}
+            <li>
+              <button type="button" data-site-audio-track="{{ forloop.counter0 }}">
+                <span class="nav-audio-track-num">{{ forloop.counter|stringformat:"02d" }}</span>
+                <span class="nav-audio-track-name">{{ faixa.titulo }}</span>
+                <span class="nav-audio-track-state"></span>
+              </button>
+            </li>
+            {% endfor %}
+          </ol>
+          {% if faixas_samba|length > 1 %}
+          <div class="nav-audio-panel-nav">
+            <button type="button" data-site-audio-prev>Anterior</button>
+            <button type="button" data-site-audio-next>Seguinte</button>
+          </div>
+          {% endif %}
+        </div>
+      </div>
       <button class="nav-toggle" aria-label="Abrir menu" aria-expanded="false">
         <span></span><span></span><span></span>
       </button>
@@ -31,11 +89,9 @@
         <li>
           <a href="{% url 'home:pedir_musica' %}" class="{% if nav_active == 'pedidos' %}nav-active{% endif %}">Pedir música</a>
         </li>
-        {% if pode_repertorio %}
         <li>
           <a href="{% url 'home:repertorio' %}" class="{% if nav_active == 'repertorio' %}nav-active{% endif %}">Repertório</a>
         </li>
-        {% endif %}
         <li>
           <a href="{% url 'home:eventos' %}" class="{% if nav_active == 'eventos' %}nav-active{% endif %}">Eventos</a>
         </li>
@@ -47,9 +103,6 @@
           <a href="{% url 'home:loja' %}" class="{% if nav_active == 'loja' %}nav-active{% endif %}">Loja</a>
         </li>
         {% endif %}
-        <li>
-          <a href="{% url 'home:index' %}#parceiros" class="{% if nav_active == 'parceiros' %}nav-active{% endif %}">Parceiros</a>
-        </li>
         <li>
           <a href="{% url 'home:sobre' %}" class="{% if nav_active == 'sobre' %}nav-active{% endif %}">Sobre</a>
         </li>
@@ -71,20 +124,29 @@
         </li>
         {% endif %}
         {% if user.is_authenticated %}
-        <li>
-          <form method="post" action="{% url 'home:logout' %}" class="nav-logout-form">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-ghost btn-sm">Sair</button>
-          </form>
+        <li class="nav-account">
+          <details class="nav-account-menu">
+            <summary class="nav-account-trigger" aria-haspopup="menu" aria-label="Conta de {{ nome_utilizador }}">
+              <span class="nav-account-name">{{ nome_utilizador }}</span>
+              <svg class="nav-account-chevron" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/>
+              </svg>
+            </summary>
+            <div class="nav-account-panel" role="menu">
+              <a href="{% url 'home:alterar_senha' %}" role="menuitem">Alterar senha</a>
+              <a href="{{ instagram_url }}" role="menuitem" target="_blank" rel="noopener">Instagram</a>
+              <form method="post" action="{% url 'home:logout' %}" class="nav-account-logout">
+                {% csrf_token %}
+                <button type="submit" role="menuitem">Sair</button>
+              </form>
+            </div>
+          </details>
         </li>
         {% else %}
         <li>
           <a href="{% url 'home:login' %}" class="btn btn-ghost btn-sm">Entrar</a>
         </li>
         {% endif %}
-        <li>
-          <a href="{{ instagram_url }}" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">Instagram</a>
-        </li>
       </ul>
     </div>
   </nav>

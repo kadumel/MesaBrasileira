@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth import get_user_model, password_validation
-from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 
@@ -168,6 +168,41 @@ class CadastroUtilizadorForm(forms.Form):
             },
         )
         return user
+
+
+class AlterarSenhaForm(PasswordChangeForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        labels = {
+            "old_password": "Senha actual",
+            "new_password1": "Nova senha",
+            "new_password2": "Confirmar nova senha",
+        }
+        placeholders = {
+            "old_password": "Senha actual",
+            "new_password1": "Nova senha",
+            "new_password2": "Repita a nova senha",
+        }
+        autocomplete = {
+            "old_password": "current-password",
+            "new_password1": "new-password",
+            "new_password2": "new-password",
+        }
+        for name, field in self.fields.items():
+            field.label = labels.get(name, field.label)
+            field.widget.attrs.update(
+                {
+                    "class": "form-input",
+                    "placeholder": placeholders.get(name, ""),
+                    "autocomplete": autocomplete.get(name, "off"),
+                }
+            )
+            if field.help_text:
+                field.help_text = (
+                    str(field.help_text)
+                    .replace("palavra-passe", "senha")
+                    .replace("Palavra-passe", "Senha")
+                )
 
 
 class PedidoMusicaForm(forms.ModelForm):

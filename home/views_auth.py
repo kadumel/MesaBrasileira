@@ -1,15 +1,29 @@
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login
+from django.contrib.auth.views import PasswordChangeView
+from django.contrib.messages.views import SuccessMessageMixin
 from django.http import HttpResponseRedirect
 from django.shortcuts import render
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_GET, require_POST
 
-from .forms import CadastroUtilizadorForm
+from .forms import AlterarSenhaForm, CadastroUtilizadorForm
 from .models import CadastroEmailToken
 from .services.cadastro_email import enviar_email_confirmacao_cadastro
 
 User = get_user_model()
+
+
+class AlterarSenhaView(SuccessMessageMixin, PasswordChangeView):
+    template_name = "registration/alterar_senha.html"
+    form_class = AlterarSenhaForm
+    success_url = reverse_lazy("home:index")
+    success_message = "Senha alterada."
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["nav_active"] = "conta"
+        return context
 
 
 def cadastro(request):

@@ -72,10 +72,10 @@
     <ul class="revista-indice">
       {% for outra in outras %}
       <li>
-        <a href="{{ outra.get_absolute_url }}"{% if not outra.capa %} class="revista-indice-link--sem-foto"{% endif %}>
+        <a href="{{ outra.get_absolute_url }}"{% if not outra.foto_chamada %} class="revista-indice-link--sem-foto"{% endif %}>
           <span class="revista-indice-num" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>
-          {% if outra.capa %}
-          <img class="revista-indice-foto" src="{{ outra.capa.url }}" alt="" width="96" height="96">
+          {% if outra.foto_chamada %}
+          <img class="revista-indice-foto" src="{{ outra.foto_chamada.url }}" alt="" width="88" height="88">
           {% endif %}
           <span class="revista-indice-corpo">
             {% if outra.musica %}<span class="revista-kicker">{{ outra.musica }}</span>{% endif %}

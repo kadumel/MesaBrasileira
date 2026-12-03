@@ -70,7 +70,7 @@ def user_pode_marcar(user):
 
 
 def user_pode_repertorio(user):
-    """Repertório da roda: staff, administrador ou grupo Equipe."""
+    """Quem inclui e altera o repertório: staff, administrador ou grupo Equipe."""
     return user_pode_marcar(user)
 
 
@@ -746,8 +746,8 @@ def _musica_coincide(musica, q):
     return _sem_acento(q) in _sem_acento(bloco)
 
 
-def _musica_repertorio_json(musica):
-    return {
+def _musica_repertorio_json(musica, pode_gerir=False):
+    dados = {
         "id": musica.pk,
         "nome": musica.nome,
         "bloco": musica.bloco,
@@ -756,14 +756,15 @@ def _musica_repertorio_json(musica):
         "compositores": musica.compositores,
         "tom": musica.tom,
         "inicio": musica.inicio,
-        "editarUrl": reverse("home:repertorio_editar", args=[musica.pk]),
-        "apagarUrl": reverse("home:repertorio_apagar", args=[musica.pk]),
     }
+    if pode_gerir:
+        dados["editarUrl"] = reverse("home:repertorio_editar", args=[musica.pk])
+        dados["apagarUrl"] = reverse("home:repertorio_apagar", args=[musica.pk])
+    return dados
 
 
-@login_required
 def repertorio(request):
-    _exigir_repertorio(request)
+    pode_gerir = user_pode_repertorio(request.user)
     q = (request.GET.get("q") or "").strip()
     bloco_ativo = (request.GET.get("bloco") or "").strip()
     if bloco_ativo not in dict(MusicaRepertorio.BLOCOS):
@@ -806,7 +807,7 @@ def repertorio(request):
             "bloco_ativo": bloco_ativo,
             "tons": tons,
             "tom_ativo": tom_ativo,
-            "musicas_json": [_musica_repertorio_json(m) for m in musicas],
+            "musicas_json": [_musica_repertorio_json(m, pode_gerir) for m in musicas],
             "q": q,
             "total_visivel": visiveis,
             "nav_active": "repertorio",
